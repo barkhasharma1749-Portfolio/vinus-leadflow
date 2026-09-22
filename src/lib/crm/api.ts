@@ -1,0 +1,220 @@
+import { supabase } from "@/integrations/supabase/client";
+import type { Database } from "@/integrations/supabase/types";
+
+type Tables = Database["public"]["Tables"];
+export type Lead = Tables["leads"]["Row"];
+export type LeadInsert = Tables["leads"]["Insert"];
+export type LeadUpdate = Tables["leads"]["Update"];
+export type Profile = Tables["profiles"]["Row"];
+export type Project = Tables["projects"]["Row"];
+export type ProjectInsert = Tables["projects"]["Insert"];
+export type Campaign = Tables["campaigns"]["Row"];
+export type FollowUp = Tables["follow_ups"]["Row"];
+export type FollowUpInsert = Tables["follow_ups"]["Insert"];
+export type SiteVisit = Tables["site_visits"]["Row"];
+export type SiteVisitInsert = Tables["site_visits"]["Insert"];
+export type LeadActivity = Tables["lead_activities"]["Row"];
+export type Customer = Tables["customers"]["Row"];
+
+export type LeadRelated = Lead & {
+  project: Pick<Project, "id" | "name"> | null;
+  owner: Pick<Profile, "id" | "full_name"> | null;
+  campaign: Pick<Campaign, "id" | "name"> | null;
+};
+
+export type FollowUpRelated = FollowUp & {
+  lead: Pick<Lead, "id" | "full_name" | "lead_code" | "mobile" | "status"> | null;
+  assignee: Pick<Profile, "id" | "full_name"> | null;
+};
+
+export type SiteVisitRelated = SiteVisit & {
+  lead: Pick<Lead, "id" | "full_name" | "lead_code" | "mobile"> | null;
+  project: Pick<Project, "id" | "name" | "location"> | null;
+  salesperson: Pick<Profile, "id" | "full_name"> | null;
+};
+
+const LEAD_SELECT =
+  "*, project:projects(id,name), owner:profiles!leads_owner_id_fkey(id,full_name), campaign:campaigns(id,name)";
+
+function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
+  if (result.error) throw new Error(result.error.message);
+  return result.data as T;
+}
+
+export async function fetchProfiles(): Promise<Profile[]> {
+  return unwrap(await supabase.from("profiles").select("*").order("full_name"));
+}
+
+export async function fetchCurrentProfile(): Promise<Profile | null> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return null;
+  const { data } = await supabase.from("profiles").select("*").eq("user_id", auth.user.id).maybeSingle();
+  return data ?? null;
+}
+
+export async function fetchMyRoles(): Promise<string[]> {
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return [];
+  const { data } = await supabase.from("user_roles").select("role").eq("user_id", auth.user.id);
+  return (data ?? []).map((r) => r.role as string);
+}
+
+export async function fetchProjects(): Promise<Project[]> {
+  return unwrap(await supabase.from("projects").select("*").order("name"));
+}
+
+export async function fetchCampaigns(): Promise<Campaign[]> {
+  return unwrap(await supabase.from("campaigns").select("*").order("name"));
+}
+
+export type LeadFilters = {
+  search?: string;
+  status?: string;
+  source?: string;
+  owner?: string;
+  project?: string;
+};
+
+export async function fetchLeads(filters: LeadFilters = {}): Promise<LeadRelated[]> {
+  let query = supabase.from("leads").select(LEAD_SELECT).order("created_at", { ascending: false });
+  if (filters.status) query = query.eq("status", filters.status as Lead["status"]);
+  if (filters.source) query = query.eq("source", filters.source as Lead["source"]);
+  if (filters.owner) query = query.eq("owner_id", filters.owner);
+  if (filters.project) query = query.eq("project_id", filters.project);
+  if (filters.search) {
+    const term = `%${filters.search}%`;
+    query = query.or(
+      `full_name.ilike.${term},mobile.ilike.${term},email.ilike.${term},lead_code.ilike.${term},city.ilike.${term}`,
+    );
+  }
+  return unwrap(await query) as unknown as LeadRelated[];
+}
+
+export async function fetchLead(id: string): Promise<LeadRelated> {
+  return unwrap(
+    await supabase.from("leads").select(LEAD_SELECT).eq("id", id).single(),
+  ) as unknown as LeadRelated;
+}
+
+export async function createLead(payload: LeadInsert, actorId?: string | null): Promise<Lead> {
+  const lead = unwrap(await supabase.from("leads").insert(payload).select("*").single());
+  await logActivity(lead.id, "created", "Lead created", `Captured from ${lead.source}.`, actorId);
+  return lead;
+}
+
+export async function updateLead(id: string, payload: LeadUpdate): Promise<Lead> {
+  return unwrap(await supabase.from("leads").update(payload).eq("id", id).select("*").single());
+}
+
+export async function changeLeadStatus(
+  id: string,
+  status: Lead["status"],
+  actorId?: string | null,
+): Promise<void> {
+  const res = await supabase.from("leads").update({ status }).eq("id", id);
+  if (res.error) throw new Error(res.error.message);
+  await logActivity(id, "status_change", `Status changed to ${status.replace(/_/g, " ")}`, null, actorId);
+}
+
+export async function assignLead(id: string, ownerId: string, actorId?: string | null): Promise<void> {
+  const res = await supabase.from("leads").update({ owner_id: ownerId }).eq("id", id);
+  if (res.error) throw new Error(res.error.message);
+  await logActivity(id, "assignment", "Lead reassigned", null, actorId);
+}
+
+export async function logActivity(
+  leadId: string,
+  type: Database["public"]["Enums"]["activity_type"],
+  title: string,
+  body?: string | null,
+  actorId?: string | null,
+): Promise<void> {
+  await supabase.from("lead_activities").insert({
+    lead_id: leadId,
+    type,
+    title,
+    body: body ?? null,
+    actor_id: actorId ?? null,
+  });
+}
+
+export async function fetchActivities(leadId: string): Promise<(LeadActivity & { actor: Pick<Profile, "full_name"> | null })[]> {
+  return unwrap(
+    await supabase
+      .from("lead_activities")
+      .select("*, actor:profiles(full_name)")
+      .eq("lead_id", leadId)
+      .order("created_at", { ascending: false }),
+  ) as unknown as (LeadActivity & { actor: Pick<Profile, "full_name"> | null })[];
+}
+
+const FOLLOWUP_SELECT =
+  "*, lead:leads(id,full_name,lead_code,mobile,status), assignee:profiles(id,full_name)";
+
+export async function fetchFollowUps(leadId?: string): Promise<FollowUpRelated[]> {
+  let query = supabase.from("follow_ups").select(FOLLOWUP_SELECT).order("due_at", { ascending: true });
+  if (leadId) query = query.eq("lead_id", leadId);
+  return unwrap(await query) as unknown as FollowUpRelated[];
+}
+
+export async function createFollowUp(payload: FollowUpInsert): Promise<void> {
+  const res = await supabase.from("follow_ups").insert(payload);
+  if (res.error) throw new Error(res.error.message);
+  await supabase.from("leads").update({ next_follow_up_at: payload.due_at }).eq("id", payload.lead_id);
+  await logActivity(payload.lead_id, "follow_up", "Follow-up scheduled", payload.notes ?? null, payload.assigned_to);
+}
+
+export async function completeFollowUp(id: string, outcome: string): Promise<void> {
+  const now = new Date().toISOString();
+  const row = unwrap(
+    await supabase
+      .from("follow_ups")
+      .update({ status: "completed", completed_at: now, outcome })
+      .eq("id", id)
+      .select("*")
+      .single(),
+  );
+  await supabase.from("leads").update({ last_contacted_at: now }).eq("id", row.lead_id);
+  await logActivity(row.lead_id, "follow_up", "Follow-up completed", outcome, row.assigned_to);
+}
+
+export async function updateFollowUpStatus(id: string, status: FollowUp["status"], dueAt?: string): Promise<void> {
+  const payload: Tables["follow_ups"]["Update"] = { status };
+  if (dueAt) payload.due_at = dueAt;
+  const res = await supabase.from("follow_ups").update(payload).eq("id", id);
+  if (res.error) throw new Error(res.error.message);
+}
+
+const VISIT_SELECT =
+  "*, lead:leads(id,full_name,lead_code,mobile), project:projects(id,name,location), salesperson:profiles(id,full_name)";
+
+export async function fetchSiteVisits(leadId?: string): Promise<SiteVisitRelated[]> {
+  let query = supabase.from("site_visits").select(VISIT_SELECT).order("visit_at", { ascending: false });
+  if (leadId) query = query.eq("lead_id", leadId);
+  return unwrap(await query) as unknown as SiteVisitRelated[];
+}
+
+export async function createSiteVisit(payload: SiteVisitInsert): Promise<void> {
+  const res = await supabase.from("site_visits").insert(payload);
+  if (res.error) throw new Error(res.error.message);
+  await supabase.from("leads").update({ status: "site_visit_planned" }).eq("id", payload.lead_id);
+  await logActivity(payload.lead_id, "site_visit", "Site visit scheduled", null, payload.salesperson_id);
+}
+
+export async function updateSiteVisit(id: string, payload: Tables["site_visits"]["Update"]): Promise<void> {
+  const res = await supabase.from("site_visits").update(payload).eq("id", id);
+  if (res.error) throw new Error(res.error.message);
+}
+
+export async function upsertProject(payload: ProjectInsert & { id?: string }): Promise<void> {
+  const res = payload.id
+    ? await supabase.from("projects").update(payload).eq("id", payload.id)
+    : await supabase.from("projects").insert(payload);
+  if (res.error) throw new Error(res.error.message);
+}
+
+export async function fetchCustomers(): Promise<(Customer & { project: Pick<Project, "name"> | null })[]> {
+  return unwrap(
+    await supabase.from("customers").select("*, project:projects(name)").order("created_at", { ascending: false }),
+  ) as unknown as (Customer & { project: Pick<Project, "name"> | null })[];
+}
