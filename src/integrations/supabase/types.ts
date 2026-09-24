@@ -560,8 +560,20 @@ export type Database = {
         | "site_visit"
         | "update"
         | "task"
-      app_role: "admin" | "manager" | "sales_executive" | "marketing_executive"
-      followup_status: "pending" | "completed" | "missed" | "rescheduled"
+        | "edited"
+      app_role:
+        | "admin"
+        | "sales_manager"
+        | "sales_executive"
+        | "marketing"
+        | "director"
+        | "hr"
+      followup_status:
+        | "pending"
+        | "completed"
+        | "missed"
+        | "rescheduled"
+        | "cancelled"
       followup_type:
         | "call"
         | "whatsapp"
@@ -601,6 +613,8 @@ export type Database = {
         | "ready_to_move"
         | "sold_out"
         | "on_hold"
+        | "active"
+        | "inactive"
       property_type:
         | "residential"
         | "commercial"
@@ -752,9 +766,23 @@ export const Constants = {
         "site_visit",
         "update",
         "task",
+        "edited",
       ],
-      app_role: ["admin", "manager", "sales_executive", "marketing_executive"],
-      followup_status: ["pending", "completed", "missed", "rescheduled"],
+      app_role: [
+        "admin",
+        "sales_manager",
+        "sales_executive",
+        "marketing",
+        "director",
+        "hr",
+      ],
+      followup_status: [
+        "pending",
+        "completed",
+        "missed",
+        "rescheduled",
+        "cancelled",
+      ],
       followup_type: [
         "call",
         "whatsapp",
@@ -797,6 +825,8 @@ export const Constants = {
         "ready_to_move",
         "sold_out",
         "on_hold",
+        "active",
+        "inactive",
       ],
       property_type: [
         "residential",
