@@ -15,6 +15,20 @@
       "when": 1790061465983,
       "tag": "0001_crm_seed_demo_data",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790246488060,
+      "tag": "0002_roles_and_status_enums",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790246569410,
+      "tag": "0003_team_permissions_and_rls",
+      "breakpoints": true
     }
   ]
 }

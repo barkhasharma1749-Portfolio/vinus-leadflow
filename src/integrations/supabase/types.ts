@@ -142,6 +142,7 @@ export type Database = {
           assigned_to: string | null
           completed_at: string | null
           created_at: string
+          created_by: string | null
           due_at: string
           id: string
           lead_id: string
@@ -154,6 +155,7 @@ export type Database = {
           assigned_to?: string | null
           completed_at?: string | null
           created_at?: string
+          created_by?: string | null
           due_at: string
           id?: string
           lead_id: string
@@ -166,6 +168,7 @@ export type Database = {
           assigned_to?: string | null
           completed_at?: string | null
           created_at?: string
+          created_by?: string | null
           due_at?: string
           id?: string
           lead_id?: string
@@ -178,6 +181,13 @@ export type Database = {
           {
             foreignKeyName: "follow_ups_assigned_to_fkey"
             columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "follow_ups_created_by_fkey"
+            columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -350,10 +360,12 @@ export type Database = {
         Row: {
           avatar_url: string | null
           created_at: string
+          department: string | null
           email: string
           full_name: string
           id: string
           is_active: boolean
+          manager_id: string | null
           mobile: string | null
           team_role: Database["public"]["Enums"]["app_role"]
           user_id: string | null
@@ -361,10 +373,12 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           created_at?: string
+          department?: string | null
           email: string
           full_name: string
           id?: string
           is_active?: boolean
+          manager_id?: string | null
           mobile?: string | null
           team_role?: Database["public"]["Enums"]["app_role"]
           user_id?: string | null
@@ -372,15 +386,25 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           created_at?: string
+          department?: string | null
           email?: string
           full_name?: string
           id?: string
           is_active?: boolean
+          manager_id?: string | null
           mobile?: string | null
           team_role?: Database["public"]["Enums"]["app_role"]
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       projects: {
         Row: {
@@ -451,10 +475,12 @@ export type Database = {
       site_visits: {
         Row: {
           created_at: string
+          created_by: string | null
           feedback: string | null
           id: string
           lead_id: string
           next_action: string | null
+          notes: string | null
           pickup_address: string | null
           pickup_required: boolean
           project_id: string | null
@@ -464,10 +490,12 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          created_by?: string | null
           feedback?: string | null
           id?: string
           lead_id: string
           next_action?: string | null
+          notes?: string | null
           pickup_address?: string | null
           pickup_required?: boolean
           project_id?: string | null
@@ -477,10 +505,12 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          created_by?: string | null
           feedback?: string | null
           id?: string
           lead_id?: string
           next_action?: string | null
+          notes?: string | null
           pickup_address?: string | null
           pickup_required?: boolean
           project_id?: string | null
@@ -489,6 +519,13 @@ export type Database = {
           visit_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "site_visits_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "site_visits_lead_id_fkey"
             columns: ["lead_id"]
@@ -507,6 +544,50 @@ export type Database = {
             foreignKeyName: "site_visits_salesperson_id_fkey"
             columns: ["salesperson_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_permissions: {
+        Row: {
+          can_assign: boolean
+          can_delete: boolean
+          can_export: boolean
+          can_import: boolean
+          can_manage_team: boolean
+          edit_scope: string
+          profile_id: string
+          updated_at: string
+          view_scope: string
+        }
+        Insert: {
+          can_assign?: boolean
+          can_delete?: boolean
+          can_export?: boolean
+          can_import?: boolean
+          can_manage_team?: boolean
+          edit_scope?: string
+          profile_id: string
+          updated_at?: string
+          view_scope?: string
+        }
+        Update: {
+          can_assign?: boolean
+          can_delete?: boolean
+          can_export?: boolean
+          can_import?: boolean
+          can_manage_team?: boolean
+          edit_scope?: string
+          profile_id?: string
+          updated_at?: string
+          view_scope?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_permissions_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -538,13 +619,28 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      apply_role_default_permissions: {
+        Args: {
+          _profile: string
+          _role: Database["public"]["Enums"]["app_role"]
+        }
+        Returns: undefined
+      }
+      can_edit_lead: { Args: { _owner: string }; Returns: boolean }
       can_view_all_leads: { Args: never; Returns: boolean }
+      can_view_lead: { Args: { _owner: string }; Returns: boolean }
       current_profile_id: { Args: never; Returns: string }
+      has_perm: { Args: { _perm: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_admin_like: { Args: never; Returns: boolean }
+      lead_scope_allows: {
+        Args: { _owner: string; _scope: string }
         Returns: boolean
       }
     }
@@ -560,8 +656,20 @@ export type Database = {
         | "site_visit"
         | "update"
         | "task"
-      app_role: "admin" | "manager" | "sales_executive" | "marketing_executive"
-      followup_status: "pending" | "completed" | "missed" | "rescheduled"
+        | "edited"
+      app_role:
+        | "admin"
+        | "sales_manager"
+        | "sales_executive"
+        | "marketing"
+        | "director"
+        | "hr"
+      followup_status:
+        | "pending"
+        | "completed"
+        | "missed"
+        | "rescheduled"
+        | "cancelled"
       followup_type:
         | "call"
         | "whatsapp"
@@ -601,6 +709,8 @@ export type Database = {
         | "ready_to_move"
         | "sold_out"
         | "on_hold"
+        | "active"
+        | "inactive"
       property_type:
         | "residential"
         | "commercial"
@@ -752,9 +862,23 @@ export const Constants = {
         "site_visit",
         "update",
         "task",
+        "edited",
       ],
-      app_role: ["admin", "manager", "sales_executive", "marketing_executive"],
-      followup_status: ["pending", "completed", "missed", "rescheduled"],
+      app_role: [
+        "admin",
+        "sales_manager",
+        "sales_executive",
+        "marketing",
+        "director",
+        "hr",
+      ],
+      followup_status: [
+        "pending",
+        "completed",
+        "missed",
+        "rescheduled",
+        "cancelled",
+      ],
       followup_type: [
         "call",
         "whatsapp",
@@ -797,6 +921,8 @@ export const Constants = {
         "ready_to_move",
         "sold_out",
         "on_hold",
+        "active",
+        "inactive",
       ],
       property_type: [
         "residential",
