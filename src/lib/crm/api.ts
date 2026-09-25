@@ -149,7 +149,7 @@ export async function fetchActivities(leadId: string): Promise<(LeadActivity & {
 }
 
 const FOLLOWUP_SELECT =
-  "*, lead:leads(id,full_name,lead_code,mobile,status), assignee:profiles(id,full_name)";
+  "*, lead:leads(id,full_name,lead_code,mobile,status), assignee:profiles!follow_ups_assigned_to_fkey(id,full_name)";
 
 export async function fetchFollowUps(leadId?: string): Promise<FollowUpRelated[]> {
   let query = supabase.from("follow_ups").select(FOLLOWUP_SELECT).order("due_at", { ascending: true });
@@ -186,7 +186,7 @@ export async function updateFollowUpStatus(id: string, status: FollowUp["status"
 }
 
 const VISIT_SELECT =
-  "*, lead:leads(id,full_name,lead_code,mobile), project:projects(id,name,location), salesperson:profiles(id,full_name)";
+  "*, lead:leads(id,full_name,lead_code,mobile), project:projects(id,name,location), salesperson:profiles!site_visits_salesperson_id_fkey(id,full_name)";
 
 export async function fetchSiteVisits(leadId?: string): Promise<SiteVisitRelated[]> {
   let query = supabase.from("site_visits").select(VISIT_SELECT).order("visit_at", { ascending: false });

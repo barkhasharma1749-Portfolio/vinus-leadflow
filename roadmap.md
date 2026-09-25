@@ -11,3 +11,4 @@
 - [ ] Per-user permissions enforced in database (view/edit scope, assign, delete, import, export)
 - [ ] Assignment rules enforced in database (active users only, scope)
 - [ ] Dashboard unchanged, live data refresh
+- [x] Fix Follow-ups "more than one relationship" error (explicit assigned_to link)
