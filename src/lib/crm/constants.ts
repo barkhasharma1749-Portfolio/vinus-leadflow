@@ -82,9 +82,11 @@ export const VISIT_STATUSES: { value: VisitStatus; label: string }[] = [
 
 export const APP_ROLES: { value: AppRole; label: string }[] = [
   { value: "admin", label: "Admin" },
-  { value: "manager", label: "Manager" },
+  { value: "director", label: "Director" },
+  { value: "sales_manager", label: "Sales Manager" },
   { value: "sales_executive", label: "Sales Executive" },
-  { value: "marketing_executive", label: "Marketing Executive" },
+  { value: "hr", label: "HR" },
+  { value: "marketing", label: "Marketing" },
 ];
 
 export const PIPELINE_STAGES: { value: LeadStatus; label: string }[] = [

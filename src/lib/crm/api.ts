@@ -36,9 +36,9 @@ export type SiteVisitRelated = SiteVisit & {
 const LEAD_SELECT =
   "*, project:projects(id,name), owner:profiles!leads_owner_id_fkey(id,full_name), campaign:campaigns(id,name)";
 
-function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
+function unwrap<T>(result: { data: T | null; error: { message: string } | null }): NonNullable<T> {
   if (result.error) throw new Error(result.error.message);
-  return result.data as T;
+  return result.data as NonNullable<T>;
 }
 
 export async function fetchProfiles(): Promise<Profile[]> {
@@ -68,11 +68,11 @@ export async function fetchCampaigns(): Promise<Campaign[]> {
 }
 
 export type LeadFilters = {
-  search?: string;
-  status?: string;
-  source?: string;
-  owner?: string;
-  project?: string;
+  search?: string | undefined;
+  status?: string | undefined;
+  source?: string | undefined;
+  owner?: string | undefined;
+  project?: string | undefined;
 };
 
 export async function fetchLeads(filters: LeadFilters = {}): Promise<LeadRelated[]> {
@@ -149,7 +149,7 @@ export async function fetchActivities(leadId: string): Promise<(LeadActivity & {
 }
 
 const FOLLOWUP_SELECT =
-  "*, lead:leads(id,full_name,lead_code,mobile,status), assignee:profiles(id,full_name)";
+  "*, lead:leads(id,full_name,lead_code,mobile,status), assignee:profiles!follow_ups_assigned_to_fkey(id,full_name)";
 
 export async function fetchFollowUps(leadId?: string): Promise<FollowUpRelated[]> {
   let query = supabase.from("follow_ups").select(FOLLOWUP_SELECT).order("due_at", { ascending: true });
@@ -186,7 +186,7 @@ export async function updateFollowUpStatus(id: string, status: FollowUp["status"
 }
 
 const VISIT_SELECT =
-  "*, lead:leads(id,full_name,lead_code,mobile), project:projects(id,name,location), salesperson:profiles(id,full_name)";
+  "*, lead:leads(id,full_name,lead_code,mobile), project:projects(id,name,location), salesperson:profiles!site_visits_salesperson_id_fkey(id,full_name)";
 
 export async function fetchSiteVisits(leadId?: string): Promise<SiteVisitRelated[]> {
   let query = supabase.from("site_visits").select(VISIT_SELECT).order("visit_at", { ascending: false });

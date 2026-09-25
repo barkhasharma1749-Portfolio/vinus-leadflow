@@ -14,11 +14,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 
 type LeadSearch = {
-  q?: string;
-  status?: string;
-  source?: string;
-  owner?: string;
-  project?: string;
+  q?: string | undefined;
+  status?: string | undefined;
+  source?: string | undefined;
+  owner?: string | undefined;
+  project?: string | undefined;
 };
 
 export const Route = createFileRoute("/_authenticated/leads/")({
@@ -42,7 +42,7 @@ export const Route = createFileRoute("/_authenticated/leads/")({
 
 function LeadsPage() {
   const search = Route.useSearch();
-  const navigate = useNavigate({ from: "/leads" });
+  const navigate = useNavigate({ from: "/leads/" });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [term, setTerm] = useState(search.q ?? "");
 
@@ -61,7 +61,7 @@ function LeadsPage() {
   const { data: projects = [] } = useQuery({ queryKey: ["projects"], queryFn: fetchProjects });
 
   const update = (key: keyof LeadSearch) => (value: string) =>
-    navigate({ search: (prev) => ({ ...prev, [key]: value || undefined }) });
+    navigate({ search: (prev: LeadSearch) => ({ ...prev, [key]: value || undefined }) });
 
   return (
     <div>
