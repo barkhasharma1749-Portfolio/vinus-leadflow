@@ -1,0 +1,4 @@
+ALTER TABLE public.follow_ups DROP CONSTRAINT follow_ups_lead_id_fkey, ADD CONSTRAINT follow_ups_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+ALTER TABLE public.site_visits DROP CONSTRAINT site_visits_lead_id_fkey, ADD CONSTRAINT site_visits_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+ALTER TABLE public.lead_activities DROP CONSTRAINT lead_activities_lead_id_fkey, ADD CONSTRAINT lead_activities_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE CASCADE;
+ALTER TABLE public.customers DROP CONSTRAINT customers_lead_id_fkey, ADD CONSTRAINT customers_lead_id_fkey FOREIGN KEY (lead_id) REFERENCES public.leads(id) ON DELETE SET NULL;

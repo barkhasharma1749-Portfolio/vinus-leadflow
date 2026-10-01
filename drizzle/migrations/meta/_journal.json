@@ -29,6 +29,13 @@
       "when": 1790246569410,
       "tag": "0003_team_permissions_and_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790837286330,
+      "tag": "0004_lead_delete_cascade",
+      "breakpoints": true
     }
   ]
 }
