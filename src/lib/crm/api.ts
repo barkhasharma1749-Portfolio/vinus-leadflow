@@ -36,9 +36,9 @@ export type SiteVisitRelated = SiteVisit & {
 const LEAD_SELECT =
   "*, project:projects(id,name), owner:profiles!leads_owner_id_fkey(id,full_name), campaign:campaigns(id,name)";
 
-function unwrap<T>(result: { data: T | null; error: { message: string } | null }): NonNullable<T> {
+function unwrap<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(result.error.message);
-  return result.data as NonNullable<T>;
+  return result.data as T;
 }
 
 export async function fetchProfiles(): Promise<Profile[]> {
@@ -97,7 +97,7 @@ export async function fetchLead(id: string): Promise<LeadRelated> {
 }
 
 export async function createLead(payload: LeadInsert, actorId?: string | null): Promise<Lead> {
-  const lead = unwrap(await supabase.from("leads").insert(payload).select("*").single());
+  const lead = unwrap(await supabase.from("leads").insert(payload).select("*").single()) as Lead;
   await logActivity(lead.id, "created", "Lead created", `Captured from ${lead.source}.`, actorId);
   return lead;
 }
