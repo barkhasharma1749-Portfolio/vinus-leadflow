@@ -116,7 +116,7 @@ export function LeadFormDialog({ open, onOpenChange, lead }: Props) {
       else await createLead({ ...payload, created_by: me?.id ?? null }, me?.id);
     },
     onSuccess: () => {
-      toast.success(lead ? "Lead updated" : "Lead created");
+      toast.success(lead ? "Lead updated successfully." : "Lead created successfully.");
       queryClient.invalidateQueries();
       onOpenChange(false);
     },
