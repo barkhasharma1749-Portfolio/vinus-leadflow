@@ -173,7 +173,7 @@ export async function completeFollowUp(id: string, outcome: string): Promise<voi
       .eq("id", id)
       .select("*")
       .single(),
-  );
+  ) as FollowUp;
   await supabase.from("leads").update({ last_contacted_at: now }).eq("id", row.lead_id);
   await logActivity(row.lead_id, "follow_up", "Follow-up completed", outcome, row.assigned_to);
 }
