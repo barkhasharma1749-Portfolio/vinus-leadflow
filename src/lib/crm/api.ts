@@ -103,7 +103,43 @@ export async function createLead(payload: LeadInsert, actorId?: string | null): 
 }
 
 export async function updateLead(id: string, payload: LeadUpdate): Promise<Lead> {
-  return unwrap(await supabase.from("leads").update(payload).eq("id", id).select("*").single());
+  const res = await supabase.from("leads").update(payload).eq("id", id).select("*");
+  if (res.error) throw new Error(`Lead could not be updated: ${res.error.message}`);
+  if (!res.data?.length) throw new Error("Lead could not be updated: you don't have edit access to this lead.");
+  return res.data[0] as Lead;
+}
+
+/** Deletes leads by id. RLS enforces the delete permission; returns how many were actually removed. */
+export async function deleteLeads(ids: string[]): Promise<number> {
+  if (!ids.length) return 0;
+  const res = await supabase.from("leads").delete().in("id", ids).select("id");
+  if (res.error) throw new Error(`Lead could not be deleted: ${res.error.message}`);
+  return res.data?.length ?? 0;
+}
+
+export type MyPermissions = {
+  isAdmin: boolean;
+  canDelete: boolean;
+  canImport: boolean;
+  canExport: boolean;
+  canEdit: boolean;
+  canAssign: boolean;
+};
+
+export async function fetchMyPermissions(): Promise<MyPermissions> {
+  const [roles, me] = await Promise.all([fetchMyRoles(), fetchCurrentProfile()]);
+  const isAdmin = roles.some((r) => r === "admin" || r === "director");
+  if (isAdmin) return { isAdmin, canDelete: true, canImport: true, canExport: true, canEdit: true, canAssign: true };
+  if (!me) return { isAdmin, canDelete: false, canImport: false, canExport: false, canEdit: false, canAssign: false };
+  const { data } = await supabase.from("user_permissions").select("*").eq("profile_id", me.id).maybeSingle();
+  return {
+    isAdmin,
+    canDelete: !!data?.can_delete,
+    canImport: !!data?.can_import,
+    canExport: !!data?.can_export,
+    canEdit: !!data && data.edit_scope !== "none",
+    canAssign: !!data?.can_assign,
+  };
 }
 
 export async function changeLeadStatus(
