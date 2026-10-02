@@ -86,7 +86,7 @@ function LeadsPage() {
       if (scope === "all") rows = await fetchLeads({});
       else if (scope === "filtered") rows = await fetchLeads({ search: search.q, status: search.status, source: search.source, owner: search.owner, project: search.project });
       else rows = (await fetchLeads({})).filter((l) => selected.has(l.id));
-      if (!rows.length) return toast.error("No leads to export.");
+      if (!rows.length) { toast.error("No leads to export."); return; }
       downloadRows(leadsToRows(rows), `leads-${scope}-${new Date().toISOString().slice(0, 10)}`, format);
       toast.success(`Exported ${rows.length} lead${rows.length === 1 ? "" : "s"}.`);
     } catch (e) {
