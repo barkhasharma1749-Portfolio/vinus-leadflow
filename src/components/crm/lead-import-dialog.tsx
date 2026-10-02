@@ -13,7 +13,7 @@ import { Picker } from "@/components/crm/lead-form-dialog";
 import { Label } from "@/components/ui/label";
 
 const FIELDS = [
-  { key: "full_name", label: "Name *", hints: ["name", "full name", "customer", "lead name"] },
+  { key: "full_name", label: "Name *", hints: ["name", "full name", "customer", "customer name", "client name", "lead name"] },
   { key: "mobile", label: "Phone *", hints: ["phone", "mobile", "contact", "number", "phone number"] },
   { key: "whatsapp", label: "WhatsApp", hints: ["whatsapp"] },
   { key: "email", label: "Email", hints: ["email", "e-mail", "mail"] },
@@ -34,7 +34,7 @@ const FIELDS = [
 ] as const;
 type FieldKey = (typeof FIELDS)[number]["key"];
 type Raw = Record<string, unknown>;
-type Checked = { rowNo: number; raw: Raw; payload?: LeadInsert; error?: string; dupOf?: string };
+type Checked = { rowNo: number; raw: Raw; payload?: LeadInsert | undefined; error?: string | undefined; dupOf?: string | undefined };
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 const phone = (v: string) => v.replace(/\D/g, "").slice(-10);
@@ -88,7 +88,7 @@ export function LeadImportDialog({ open, onOpenChange, canUpdate }: { open: bool
       const wb = XLSX.read(await file.arrayBuffer(), { type: "array", cellDates: true });
       const ws = wb.Sheets[wb.SheetNames[0]!]!;
       const data = XLSX.utils.sheet_to_json<Raw>(ws, { defval: "", raw: true });
-      if (!data.length) return toast.error("Import failed: the file has no data rows.");
+      if (!data.length) { toast.error("Import failed: the file has no data rows."); return; }
       const hs = Object.keys(data[0]!);
       const auto: Partial<Record<FieldKey, string>> = {};
       for (const f of FIELDS) {
@@ -102,7 +102,7 @@ export function LeadImportDialog({ open, onOpenChange, canUpdate }: { open: bool
   }
 
   async function validate() {
-    if (!map.full_name || !map.mobile) return toast.error("Map both Name and Phone columns to continue.");
+    if (!map.full_name || !map.mobile) { toast.error("Map both Name and Phone columns to continue."); return; }
     setBusy(true);
     try {
       const { data: existing, error } = await supabase.from("leads").select("id,mobile,lead_code");
