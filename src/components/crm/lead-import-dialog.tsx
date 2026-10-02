@@ -13,7 +13,7 @@ import { Picker } from "@/components/crm/lead-form-dialog";
 import { Label } from "@/components/ui/label";
 
 const FIELDS = [
-  { key: "full_name", label: "Name *", hints: ["name", "full name", "customer", "lead name"] },
+  { key: "full_name", label: "Name *", hints: ["name", "full name", "customer", "customer name", "client name", "lead name"] },
   { key: "mobile", label: "Phone *", hints: ["phone", "mobile", "contact", "number", "phone number"] },
   { key: "whatsapp", label: "WhatsApp", hints: ["whatsapp"] },
   { key: "email", label: "Email", hints: ["email", "e-mail", "mail"] },
