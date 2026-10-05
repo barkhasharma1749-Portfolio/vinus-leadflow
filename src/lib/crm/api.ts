@@ -221,6 +221,21 @@ export async function updateFollowUpStatus(id: string, status: FollowUp["status"
   if (res.error) throw new Error(res.error.message);
 }
 
+export async function updateFollowUp(id: string, payload: Tables["follow_ups"]["Update"], actorId?: string | null): Promise<void> {
+  const res = await supabase.from("follow_ups").update(payload).eq("id", id).select("lead_id");
+  if (res.error) throw new Error(`Unable to update follow-up: ${res.error.message}`);
+  if (!res.data?.length) throw new Error("Unable to update follow-up: you don't have access to this follow-up.");
+  const leadId = res.data[0]!.lead_id;
+  if (payload.status === "completed") await supabase.from("leads").update({ last_contacted_at: new Date().toISOString() }).eq("id", leadId);
+  await logActivity(leadId, "follow_up", payload.status === "completed" ? "Follow-up completed" : "Follow-up updated", payload.outcome ?? payload.notes ?? null, actorId);
+}
+
+export async function deleteFollowUp(id: string): Promise<void> {
+  const res = await supabase.from("follow_ups").delete().eq("id", id).select("id");
+  if (res.error) throw new Error(`Unable to delete follow-up: ${res.error.message}`);
+  if (!res.data?.length) throw new Error("Unable to delete follow-up: you don't have access to this follow-up.");
+}
+
 const VISIT_SELECT =
   "*, lead:leads(id,full_name,lead_code,mobile), project:projects(id,name,location), salesperson:profiles!site_visits_salesperson_id_fkey(id,full_name)";
 
