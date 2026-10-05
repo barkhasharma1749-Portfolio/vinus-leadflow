@@ -200,7 +200,7 @@ function FollowUpsPage() {
                   const due = new Date(item.due_at);
                   const k = classify(item, now);
                   const label = item.status === "pending" ? (k.overdue ? "Overdue" : "Pending") : item.status[0]!.toUpperCase() + item.status.slice(1);
-                  const tone = item.status === "completed" ? "bg-accent/15 text-accent-foreground"
+                  const tone = item.status === "completed" ? "bg-accent/15 text-accent"
                     : k.overdue ? "bg-destructive/10 text-destructive"
                     : item.status === "pending" ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground";
                   return (
