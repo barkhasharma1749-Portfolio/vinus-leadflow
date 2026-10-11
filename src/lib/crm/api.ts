@@ -252,9 +252,21 @@ export async function createSiteVisit(payload: SiteVisitInsert): Promise<void> {
   await logActivity(payload.lead_id, "site_visit", "Site visit scheduled", null, payload.salesperson_id);
 }
 
-export async function updateSiteVisit(id: string, payload: Tables["site_visits"]["Update"]): Promise<void> {
-  const res = await supabase.from("site_visits").update(payload).eq("id", id);
-  if (res.error) throw new Error(res.error.message);
+export async function updateSiteVisit(
+  id: string,
+  payload: Tables["site_visits"]["Update"],
+  activity?: { title: string; body?: string | null; actorId?: string | null },
+): Promise<void> {
+  const res = await supabase.from("site_visits").update(payload).eq("id", id).select("lead_id");
+  if (res.error) throw new Error(`Unable to update site visit: ${res.error.message}`);
+  if (!res.data?.length) throw new Error("Unable to update site visit: you don't have access to this visit.");
+  if (activity) await logActivity(res.data[0]!.lead_id, "site_visit", activity.title, activity.body ?? null, activity.actorId);
+}
+
+export async function deleteSiteVisit(id: string): Promise<void> {
+  const res = await supabase.from("site_visits").delete().eq("id", id).select("id");
+  if (res.error) throw new Error(`Unable to delete site visit: ${res.error.message}`);
+  if (!res.data?.length) throw new Error("Unable to delete site visit: you don't have access to this visit.");
 }
 
 export async function upsertProject(payload: ProjectInsert & { id?: string }): Promise<void> {
