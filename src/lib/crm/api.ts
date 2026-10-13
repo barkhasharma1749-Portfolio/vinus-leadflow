@@ -41,15 +41,21 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
   return result.data as T;
 }
 
+const PROFILE_PUBLIC_COLUMNS = "id,user_id,full_name,team_role,is_active,avatar_url,created_at,department,manager_id";
+
+/** Team list. Email/mobile are only filled in for callers allowed to see contacts (admin/director/team managers). */
 export async function fetchProfiles(): Promise<Profile[]> {
-  return unwrap(await supabase.from("profiles").select("*").order("full_name"));
+  const rows = unwrap(await supabase.from("profiles").select(PROFILE_PUBLIC_COLUMNS).order("full_name")) as Omit<Profile, "email" | "mobile">[];
+  const { data: contacts } = await supabase.rpc("get_team_contacts");
+  const byId = new Map((contacts ?? []).map((c) => [c.id, c]));
+  return rows.map((r) => ({ ...r, email: byId.get(r.id)?.email ?? "", mobile: byId.get(r.id)?.mobile ?? null }));
 }
 
 export async function fetchCurrentProfile(): Promise<Profile | null> {
   const { data: auth } = await supabase.auth.getUser();
   if (!auth.user) return null;
-  const { data } = await supabase.from("profiles").select("*").eq("user_id", auth.user.id).maybeSingle();
-  return data ?? null;
+  const { data } = await supabase.rpc("get_my_profile");
+  return (data as Profile[] | null)?.[0] ?? null;
 }
 
 export async function fetchMyRoles(): Promise<string[]> {
