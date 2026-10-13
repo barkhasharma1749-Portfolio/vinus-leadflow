@@ -36,6 +36,13 @@
       "when": 1790837286330,
       "tag": "0004_lead_delete_cascade",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1791878436979,
+      "tag": "0005_tighten_rls_tautologies",
+      "breakpoints": true
     }
   ]
 }

@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
@@ -630,6 +630,36 @@ export type Database = {
       can_view_all_leads: { Args: never; Returns: boolean }
       can_view_lead: { Args: { _owner: string }; Returns: boolean }
       current_profile_id: { Args: never; Returns: string }
+      get_my_profile: {
+        Args: never
+        Returns: {
+          avatar_url: string | null
+          created_at: string
+          department: string | null
+          email: string
+          full_name: string
+          id: string
+          is_active: boolean
+          manager_id: string | null
+          mobile: string | null
+          team_role: Database["public"]["Enums"]["app_role"]
+          user_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "profiles"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
+      get_team_contacts: {
+        Args: never
+        Returns: {
+          email: string
+          id: string
+          mobile: string
+        }[]
+      }
       has_perm: { Args: { _perm: string }; Returns: boolean }
       has_role: {
         Args: {
@@ -638,6 +668,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_active_member: { Args: never; Returns: boolean }
       is_admin_like: { Args: never; Returns: boolean }
       lead_scope_allows: {
         Args: { _owner: string; _scope: string }
