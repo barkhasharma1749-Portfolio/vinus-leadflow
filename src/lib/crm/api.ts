@@ -69,6 +69,57 @@ export async function fetchProjects(): Promise<Project[]> {
   return unwrap(await supabase.from("projects").select("*").order("name"));
 }
 
+export type ProjectWithTeam = Project & { assignee_ids: string[] };
+
+export async function fetchProjectsWithTeam(): Promise<ProjectWithTeam[]> {
+  const [projects, links] = await Promise.all([
+    fetchProjects(),
+    supabase.from("project_assignments").select("project_id,profile_id"),
+  ]);
+  if (links.error) throw new Error(links.error.message);
+  return projects.map((p) => ({
+    ...p,
+    assignee_ids: (links.data ?? []).filter((l) => l.project_id === p.id).map((l) => l.profile_id),
+  }));
+}
+
+export async function saveProject(id: string | null, payload: ProjectInsert): Promise<string> {
+  if (id) {
+    const res = await supabase.from("projects").update(payload).eq("id", id).select("id");
+    if (res.error) throw new Error(res.error.message);
+    if (!res.data?.length) throw new Error("You don't have permission to edit projects.");
+    return id;
+  }
+  const res = await supabase.from("projects").insert(payload).select("id").single();
+  if (res.error) throw new Error(res.error.message.includes("row-level") ? "You don't have permission to add projects." : res.error.message);
+  return res.data.id;
+}
+
+export async function setProjectAssignees(projectId: string, next: string[], current: string[]): Promise<void> {
+  const add = next.filter((x) => !current.includes(x));
+  const remove = current.filter((x) => !next.includes(x));
+  if (add.length) {
+    const r = await supabase.from("project_assignments").insert(add.map((profile_id) => ({ project_id: projectId, profile_id })));
+    if (r.error) throw new Error(r.error.message.includes("row-level") ? "Only Admin, Director or Sales Manager can assign projects." : r.error.message);
+  }
+  if (remove.length) {
+    const r = await supabase.from("project_assignments").delete().eq("project_id", projectId).in("profile_id", remove);
+    if (r.error) throw new Error(r.error.message);
+  }
+}
+
+export async function projectLinkCounts(id: string): Promise<{ leads: number; visits: number }> {
+  const { data } = await supabase.rpc("project_link_counts", { _project: id });
+  const row = (data as { leads: number; visits: number }[] | null)?.[0];
+  return { leads: row?.leads ?? 0, visits: row?.visits ?? 0 };
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  const res = await supabase.from("projects").delete().eq("id", id).select("id");
+  if (res.error) throw new Error(res.error.message);
+  if (!res.data?.length) throw new Error("You don't have permission to delete this project.");
+}
+
 export async function fetchCampaigns(): Promise<Campaign[]> {
   return unwrap(await supabase.from("campaigns").select("*").order("name"));
 }

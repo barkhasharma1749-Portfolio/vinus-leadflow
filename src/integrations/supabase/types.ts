@@ -406,10 +406,45 @@ export type Database = {
           },
         ]
       }
+      project_assignments: {
+        Row: {
+          created_at: string
+          profile_id: string
+          project_id: string
+        }
+        Insert: {
+          created_at?: string
+          profile_id: string
+          project_id: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          project_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_assignments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_assignments_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
+          amenities: string | null
           area: string | null
           brochure_url: string | null
+          city: string | null
           configuration: string | null
           created_at: string
           description: string | null
@@ -424,13 +459,16 @@ export type Database = {
           property_type: Database["public"]["Enums"]["property_type"]
           rera_number: string | null
           sector: string | null
+          state: string | null
           status: Database["public"]["Enums"]["project_status"]
           updated_at: string
           website_url: string | null
         }
         Insert: {
+          amenities?: string | null
           area?: string | null
           brochure_url?: string | null
+          city?: string | null
           configuration?: string | null
           created_at?: string
           description?: string | null
@@ -445,13 +483,16 @@ export type Database = {
           property_type?: Database["public"]["Enums"]["property_type"]
           rera_number?: string | null
           sector?: string | null
+          state?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
           website_url?: string | null
         }
         Update: {
+          amenities?: string | null
           area?: string | null
           brochure_url?: string | null
+          city?: string | null
           configuration?: string | null
           created_at?: string
           description?: string | null
@@ -466,6 +507,7 @@ export type Database = {
           property_type?: Database["public"]["Enums"]["property_type"]
           rera_number?: string | null
           sector?: string | null
+          state?: string | null
           status?: Database["public"]["Enums"]["project_status"]
           updated_at?: string
           website_url?: string | null
@@ -674,6 +716,13 @@ export type Database = {
         Args: { _owner: string; _scope: string }
         Returns: boolean
       }
+      project_link_counts: {
+        Args: { _project: string }
+        Returns: {
+          leads: number
+          visits: number
+        }[]
+      }
     }
     Enums: {
       activity_type:
@@ -742,6 +791,7 @@ export type Database = {
         | "on_hold"
         | "active"
         | "inactive"
+        | "completed"
       property_type:
         | "residential"
         | "commercial"
@@ -954,6 +1004,7 @@ export const Constants = {
         "on_hold",
         "active",
         "inactive",
+        "completed",
       ],
       property_type: [
         "residential",

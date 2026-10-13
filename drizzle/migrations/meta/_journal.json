@@ -43,6 +43,13 @@
       "when": 1791878436979,
       "tag": "0005_tighten_rls_tautologies",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791887631234,
+      "tag": "0006_projects_assignments_and_fields",
+      "breakpoints": true
     }
   ]
 }
