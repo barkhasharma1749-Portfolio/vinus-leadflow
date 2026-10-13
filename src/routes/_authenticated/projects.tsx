@@ -113,7 +113,7 @@ function ProjectsPage() {
       <PageHeader
         title="Projects"
         description={`${data.length} projects`}
-        actions={canEdit ? <Button onClick={() => setEditing(null)}><Plus className="mr-1 h-4 w-4" />Add Project</Button> : undefined}
+        action={canEdit ? <Button onClick={() => setEditing(null)}><Plus className="mr-1 h-4 w-4" />Add Project</Button> : undefined}
       />
       <div className="mb-4 grid gap-2 md:grid-cols-4">
         <Input placeholder="Search name, developer, location…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -284,10 +284,10 @@ function ProjectDialog({ project, profiles, canAssign, onClose, onSaved }: {
     if (min != null && max != null && min > max) { toast.error("Minimum price cannot exceed maximum price."); return; }
     const n = (v: string) => (v.trim() ? v.trim() : null);
     const payload: ProjectInsert = {
-      name: form.name.trim(), developer: n(form.developer), property_type: form.property_type as ProjectInsert["property_type"],
+      name: form.name.trim(), developer: n(form.developer), property_type: form.property_type as NonNullable<ProjectInsert["property_type"]>,
       location: n(form.location), city: n(form.city), state: n(form.state), sector: n(form.sector),
       configuration: n(form.configuration), price_min: min, price_max: max, area: n(form.area), possession: n(form.possession),
-      status: form.status as ProjectInsert["status"], rera_number: n(form.rera_number), description: n(form.description),
+      status: form.status as NonNullable<ProjectInsert["status"]>, rera_number: n(form.rera_number), description: n(form.description),
       amenities: n(form.amenities), image_url: n(form.image_url), website_url: n(form.website_url), brochure_url: n(form.brochure_url),
     };
     setBusy(true);
