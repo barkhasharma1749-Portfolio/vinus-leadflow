@@ -51,8 +51,11 @@ export const PROJECT_STATUSES: { value: ProjectStatus; label: string }[] = [
   { value: "upcoming", label: "Upcoming" },
   { value: "under_construction", label: "Under Construction" },
   { value: "ready_to_move", label: "Ready to Move" },
+  { value: "completed", label: "Completed" },
+  { value: "active", label: "Active" },
   { value: "sold_out", label: "Sold Out" },
   { value: "on_hold", label: "On Hold" },
+  { value: "inactive", label: "Inactive" },
 ];
 
 export const FOLLOWUP_TYPES: { value: FollowupType; label: string }[] = [
