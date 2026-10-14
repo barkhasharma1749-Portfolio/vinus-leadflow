@@ -170,9 +170,9 @@ function MemberDialog({ member, members, onClose, onSaved }: { member: Profile |
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
 
   async function save() {
-    if (!f.full_name.trim()) return toast.error("Full name is required.");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) return toast.error("Please enter a valid email address.");
-    if (f.designation === "Other" && !f.custom.trim()) return toast.error("Please enter the custom designation.");
+    if (!f.full_name.trim()) { toast.error("Full name is required."); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim())) { toast.error("Please enter a valid email address."); return; }
+    if (f.designation === "Other" && !f.custom.trim()) { toast.error("Please enter the custom designation."); return; }
     const role = DESIGNATIONS.find((d) => d.value === f.designation)!.role;
     setBusy(true);
     try {
