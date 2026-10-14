@@ -57,6 +57,13 @@
       "when": 1791955892670,
       "tag": "0007_team_management",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791955917780,
+      "tag": "0008_profiles_delete_cleanup",
+      "breakpoints": true
     }
   ]
 }
