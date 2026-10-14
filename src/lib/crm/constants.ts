@@ -92,6 +92,21 @@ export const APP_ROLES: { value: AppRole; label: string }[] = [
   { value: "marketing", label: "Marketing" },
 ];
 
+export const DEPARTMENTS = ["Sales", "Marketing", "HR", "Management", "Operations", "Customer Support", "Other"];
+
+/** Designation → access role. Access is enforced by the role + per-user permissions in the database. */
+export const DESIGNATIONS: { value: string; role: AppRole }[] = [
+  { value: "Director", role: "director" },
+  { value: "Sales Manager", role: "sales_manager" },
+  { value: "Sales Executive", role: "sales_executive" },
+  { value: "Marketing Manager", role: "marketing" },
+  { value: "Marketing Executive", role: "marketing" },
+  { value: "HR Manager", role: "hr" },
+  { value: "HR Executive", role: "hr" },
+  { value: "CRM Administrator", role: "admin" },
+  { value: "Other", role: "sales_executive" },
+];
+
 export const PIPELINE_STAGES: { value: LeadStatus; label: string }[] = [
   { value: "new", label: "New Lead" },
   { value: "contacted", label: "Contacted" },
