@@ -90,6 +90,13 @@ export function LeadFormDialog({ open, onOpenChange, lead }: Props) {
     });
   }, [open, lead, me?.id]);
 
+  const [dept, setDept] = useState("");
+  useEffect(() => {
+    if (!open) return;
+    const ownerId = lead?.owner_id ?? me?.id;
+    setDept(profiles.find((p) => p.id === ownerId)?.department ?? "");
+  }, [open, lead, me?.id, profiles]);
+
   const mutation = useMutation({
     mutationFn: async () => {
       const parsed = schema.safeParse(form);
@@ -200,12 +207,29 @@ export function LeadFormDialog({ open, onOpenChange, lead }: Props) {
               options={LEAD_STATUSES.map((s) => ({ value: s.value, label: s.label }))}
             />
           </Field>
-          <Field label="Lead owner">
+          <Field label="Department">
+            <Picker
+              value={dept}
+              onChange={(d) => {
+                setDept(d);
+                const cur = profiles.find((p) => p.id === form.owner_id);
+                if (cur && cur.department !== d) set("owner_id")("");
+              }}
+              placeholder="Select department"
+              options={DEPARTMENTS.map((d) => ({ value: d, label: d }))}
+            />
+          </Field>
+          <Field label="Assigned to">
             <Picker
               value={form.owner_id}
               onChange={set("owner_id")}
-              placeholder="Unassigned"
-              options={profiles.map((p) => ({ value: p.id, label: p.full_name }))}
+              placeholder={dept ? "Select team member" : "Select department first"}
+              options={profiles
+                .filter((p) => p.id === form.owner_id || (p.is_active && (!dept || p.department === dept)))
+                .map((p) => ({
+                  value: p.id,
+                  label: `${p.full_name} · ${p.designation ?? labelFor(p.team_role)}${p.is_active ? "" : " (inactive)"}`,
+                }))}
             />
           </Field>
           <Field label="Next follow-up">
