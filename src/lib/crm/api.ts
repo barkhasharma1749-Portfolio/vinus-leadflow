@@ -41,7 +41,29 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
   return result.data as T;
 }
 
-const PROFILE_PUBLIC_COLUMNS = "id,user_id,full_name,team_role,is_active,avatar_url,created_at,department,manager_id";
+const PROFILE_PUBLIC_COLUMNS = "id,user_id,full_name,team_role,is_active,avatar_url,created_at,department,manager_id,designation";
+
+export type TeamMemberInput = Pick<Profile, "full_name" | "email" | "mobile" | "department" | "designation" | "team_role" | "is_active" | "manager_id">;
+
+function friendly(msg: string): string {
+  if (msg.includes("profiles_email_key")) return "A team member with this email already exists.";
+  if (msg.includes("row-level")) return "You don't have permission to manage team members.";
+  return msg;
+}
+
+export async function saveTeamMember(id: string | null, input: TeamMemberInput): Promise<void> {
+  const res = id
+    ? await supabase.from("profiles").update(input).eq("id", id).select("id")
+    : await supabase.from("profiles").insert(input).select("id");
+  if (res.error) throw new Error(friendly(res.error.message));
+  if (!res.data?.length) throw new Error("You don't have permission to edit this team member.");
+}
+
+export async function deleteTeamMember(id: string): Promise<void> {
+  const res = await supabase.from("profiles").delete().eq("id", id).select("id");
+  if (res.error) throw new Error(friendly(res.error.message));
+  if (!res.data?.length) throw new Error("You don't have permission to delete this team member.");
+}
 
 /** Team list. Email/mobile are only filled in for callers allowed to see contacts (admin/director/team managers). */
 export async function fetchProfiles(): Promise<Profile[]> {

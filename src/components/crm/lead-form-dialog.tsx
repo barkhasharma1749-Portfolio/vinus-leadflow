@@ -11,7 +11,7 @@ import {
   updateLead,
   type LeadRelated,
 } from "@/lib/crm/api";
-import { LEAD_SOURCES, LEAD_STATUSES, PROPERTY_TYPES } from "@/lib/crm/constants";
+import { DEPARTMENTS, LEAD_SOURCES, LEAD_STATUSES, PROPERTY_TYPES, labelFor } from "@/lib/crm/constants";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

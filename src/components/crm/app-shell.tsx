@@ -12,6 +12,7 @@ import {
   PhoneCall,
   Search,
   Users,
+  UsersRound,
   X,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -37,6 +38,7 @@ const NAV = [
   { to: "/site-visits", label: "Site Visits", icon: CalendarCheck },
   { to: "/projects", label: "Projects", icon: Building2 },
   { to: "/pipeline", label: "Sales Pipeline", icon: KanbanSquare },
+  { to: "/team", label: "Team Management", icon: UsersRound },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
