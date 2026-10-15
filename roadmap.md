@@ -12,3 +12,5 @@
 - [ ] Assignment rules enforced in database (active users only, scope)
 - [ ] Dashboard unchanged, live data refresh
 - [x] Fix Follow-ups "more than one relationship" error (explicit assigned_to link)
+- [x] Team Management module (add/edit/deactivate/delete, department-based lead assignment)
+- [ ] Lead Integrations module (Meta, Google Ads, website/generic webhook, logs, retry)
