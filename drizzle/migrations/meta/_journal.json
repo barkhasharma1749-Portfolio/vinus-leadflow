@@ -64,6 +64,13 @@
       "when": 1791955917780,
       "tag": "0008_profiles_delete_cleanup",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792049573445,
+      "tag": "0009_lead_integrations",
+      "breakpoints": true
     }
   ]
 }
