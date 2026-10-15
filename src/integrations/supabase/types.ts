@@ -201,6 +201,92 @@ export type Database = {
           },
         ]
       }
+      integration_events: {
+        Row: {
+          error: string | null
+          external_id: string | null
+          id: string
+          integration_id: string | null
+          lead_id: string | null
+          payload: Json | null
+          provider: string
+          received_at: string
+          retry_count: number
+          status: string
+        }
+        Insert: {
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          integration_id?: string | null
+          lead_id?: string | null
+          payload?: Json | null
+          provider: string
+          received_at?: string
+          retry_count?: number
+          status: string
+        }
+        Update: {
+          error?: string | null
+          external_id?: string | null
+          id?: string
+          integration_id?: string | null
+          lead_id?: string | null
+          payload?: Json | null
+          provider?: string
+          received_at?: string
+          retry_count?: number
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_events_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "lead_integrations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integration_events_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "leads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integration_secrets: {
+        Row: {
+          integration_id: string
+          meta_app_secret: string | null
+          meta_page_token: string | null
+          updated_at: string
+          webhook_secret: string
+        }
+        Insert: {
+          integration_id: string
+          meta_app_secret?: string | null
+          meta_page_token?: string | null
+          updated_at?: string
+          webhook_secret?: string
+        }
+        Update: {
+          integration_id?: string
+          meta_app_secret?: string | null
+          meta_page_token?: string | null
+          updated_at?: string
+          webhook_secret?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integration_secrets_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: true
+            referencedRelation: "lead_integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lead_activities: {
         Row: {
           actor_id: string | null
@@ -246,6 +332,78 @@ export type Database = {
           },
         ]
       }
+      lead_integrations: {
+        Row: {
+          created_at: string
+          default_owner_id: string | null
+          enabled: boolean
+          field_mapping: Json
+          id: string
+          last_error: string | null
+          last_error_at: string | null
+          last_success_at: string | null
+          meta_page_id: string | null
+          name: string
+          project_id: string | null
+          provider: string
+          public_token: string
+          source: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          default_owner_id?: string | null
+          enabled?: boolean
+          field_mapping?: Json
+          id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_success_at?: string | null
+          meta_page_id?: string | null
+          name: string
+          project_id?: string | null
+          provider: string
+          public_token?: string
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          default_owner_id?: string | null
+          enabled?: boolean
+          field_mapping?: Json
+          id?: string
+          last_error?: string | null
+          last_error_at?: string | null
+          last_success_at?: string | null
+          meta_page_id?: string | null
+          name?: string
+          project_id?: string | null
+          provider?: string
+          public_token?: string
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lead_integrations_default_owner_id_fkey"
+            columns: ["default_owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lead_integrations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leads: {
         Row: {
           budget_max: number | null
@@ -259,11 +417,13 @@ export type Database = {
           external_ref: string | null
           full_name: string
           id: string
+          integration_id: string | null
           last_contacted_at: string | null
           lead_code: string
           mobile: string
           next_follow_up_at: string | null
           owner_id: string | null
+          possible_duplicate_of: string | null
           project_id: string | null
           property_type: Database["public"]["Enums"]["property_type"] | null
           raw_payload: Json | null
@@ -285,11 +445,13 @@ export type Database = {
           external_ref?: string | null
           full_name: string
           id?: string
+          integration_id?: string | null
           last_contacted_at?: string | null
           lead_code?: string
           mobile: string
           next_follow_up_at?: string | null
           owner_id?: string | null
+          possible_duplicate_of?: string | null
           project_id?: string | null
           property_type?: Database["public"]["Enums"]["property_type"] | null
           raw_payload?: Json | null
@@ -311,11 +473,13 @@ export type Database = {
           external_ref?: string | null
           full_name?: string
           id?: string
+          integration_id?: string | null
           last_contacted_at?: string | null
           lead_code?: string
           mobile?: string
           next_follow_up_at?: string | null
           owner_id?: string | null
+          possible_duplicate_of?: string | null
           project_id?: string | null
           property_type?: Database["public"]["Enums"]["property_type"] | null
           raw_payload?: Json | null
@@ -341,10 +505,24 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "leads_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "lead_integrations"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "leads_owner_id_fkey"
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leads_possible_duplicate_of_fkey"
+            columns: ["possible_duplicate_of"]
+            isOneToOne: false
+            referencedRelation: "leads"
             referencedColumns: ["id"]
           },
           {
@@ -772,6 +950,8 @@ export type Database = {
         | "walk_in"
         | "calling"
         | "other"
+        | "facebook_ads"
+        | "instagram_ads"
       lead_status:
         | "new"
         | "contacted"
@@ -983,6 +1163,8 @@ export const Constants = {
         "walk_in",
         "calling",
         "other",
+        "facebook_ads",
+        "instagram_ads",
       ],
       lead_status: [
         "new",
