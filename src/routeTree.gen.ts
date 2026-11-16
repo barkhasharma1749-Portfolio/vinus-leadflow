@@ -20,6 +20,9 @@ import { Route as AuthenticatedSiteVisitsRouteImport } from './routes/_authentic
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as AuthenticatedLeadsIndexRouteImport } from './routes/_authenticated/leads.index'
 import { Route as AuthenticatedLeadsLeadIdRouteImport } from './routes/_authenticated/leads.$leadId'
+import { Route as ApiPublicIntegrationsGoogleTokenRouteImport } from './routes/api/public/integrations/google.$token'
+import { Route as ApiPublicIntegrationsMetaTokenRouteImport } from './routes/api/public/integrations/meta.$token'
+import { Route as ApiPublicIntegrationsWebhookTokenRouteImport } from './routes/api/public/integrations/webhook.$token'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -76,6 +79,24 @@ const AuthenticatedLeadsLeadIdRoute =
     path: '/leads/$leadId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const ApiPublicIntegrationsGoogleTokenRoute =
+  ApiPublicIntegrationsGoogleTokenRouteImport.update({
+    id: '/api/public/integrations/google/$token',
+    path: '/api/public/integrations/google/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsMetaTokenRoute =
+  ApiPublicIntegrationsMetaTokenRouteImport.update({
+    id: '/api/public/integrations/meta/$token',
+    path: '/api/public/integrations/meta/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicIntegrationsWebhookTokenRoute =
+  ApiPublicIntegrationsWebhookTokenRouteImport.update({
+    id: '/api/public/integrations/webhook/$token',
+    path: '/api/public/integrations/webhook/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -88,6 +109,9 @@ export interface FileRoutesByFullPath {
   '/team': typeof AuthenticatedTeamRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/leads/': typeof AuthenticatedLeadsIndexRoute
+  '/api/public/integrations/google/$token': typeof ApiPublicIntegrationsGoogleTokenRoute
+  '/api/public/integrations/meta/$token': typeof ApiPublicIntegrationsMetaTokenRoute
+  '/api/public/integrations/webhook/$token': typeof ApiPublicIntegrationsWebhookTokenRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -100,6 +124,9 @@ export interface FileRoutesByTo {
   '/team': typeof AuthenticatedTeamRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/leads': typeof AuthenticatedLeadsIndexRoute
+  '/api/public/integrations/google/$token': typeof ApiPublicIntegrationsGoogleTokenRoute
+  '/api/public/integrations/meta/$token': typeof ApiPublicIntegrationsMetaTokenRoute
+  '/api/public/integrations/webhook/$token': typeof ApiPublicIntegrationsWebhookTokenRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -114,6 +141,9 @@ export interface FileRoutesById {
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/_authenticated/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
   '/_authenticated/leads/': typeof AuthenticatedLeadsIndexRoute
+  '/api/public/integrations/google/$token': typeof ApiPublicIntegrationsGoogleTokenRoute
+  '/api/public/integrations/meta/$token': typeof ApiPublicIntegrationsMetaTokenRoute
+  '/api/public/integrations/webhook/$token': typeof ApiPublicIntegrationsWebhookTokenRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -128,6 +158,9 @@ export interface FileRouteTypes {
     | '/team'
     | '/leads/$leadId'
     | '/leads/'
+    | '/api/public/integrations/google/$token'
+    | '/api/public/integrations/meta/$token'
+    | '/api/public/integrations/webhook/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -140,6 +173,9 @@ export interface FileRouteTypes {
     | '/team'
     | '/leads/$leadId'
     | '/leads'
+    | '/api/public/integrations/google/$token'
+    | '/api/public/integrations/meta/$token'
+    | '/api/public/integrations/webhook/$token'
   id:
     | '__root__'
     | '/'
@@ -153,12 +189,18 @@ export interface FileRouteTypes {
     | '/_authenticated/team'
     | '/_authenticated/leads/$leadId'
     | '/_authenticated/leads/'
+    | '/api/public/integrations/google/$token'
+    | '/api/public/integrations/meta/$token'
+    | '/api/public/integrations/webhook/$token'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ApiPublicIntegrationsGoogleTokenRoute: typeof ApiPublicIntegrationsGoogleTokenRoute
+  ApiPublicIntegrationsMetaTokenRoute: typeof ApiPublicIntegrationsMetaTokenRoute
+  ApiPublicIntegrationsWebhookTokenRoute: typeof ApiPublicIntegrationsWebhookTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -240,6 +282,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedLeadsLeadIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/public/integrations/google/$token': {
+      id: '/api/public/integrations/google/$token'
+      path: '/api/public/integrations/google/$token'
+      fullPath: '/api/public/integrations/google/$token'
+      preLoaderRoute: typeof ApiPublicIntegrationsGoogleTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/meta/$token': {
+      id: '/api/public/integrations/meta/$token'
+      path: '/api/public/integrations/meta/$token'
+      fullPath: '/api/public/integrations/meta/$token'
+      preLoaderRoute: typeof ApiPublicIntegrationsMetaTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/integrations/webhook/$token': {
+      id: '/api/public/integrations/webhook/$token'
+      path: '/api/public/integrations/webhook/$token'
+      fullPath: '/api/public/integrations/webhook/$token'
+      preLoaderRoute: typeof ApiPublicIntegrationsWebhookTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -272,6 +335,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ApiPublicIntegrationsGoogleTokenRoute: ApiPublicIntegrationsGoogleTokenRoute,
+  ApiPublicIntegrationsMetaTokenRoute: ApiPublicIntegrationsMetaTokenRoute,
+  ApiPublicIntegrationsWebhookTokenRoute:
+    ApiPublicIntegrationsWebhookTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
