@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep authorization roles authoritative in `public.user_roles`; `profiles.team_role` is display-only so role changes cannot silently grant privileges.
