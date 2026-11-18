@@ -260,6 +260,7 @@ export type Database = {
           integration_id: string
           meta_app_secret: string | null
           meta_page_token: string | null
+          meta_user_token: string | null
           updated_at: string
           webhook_secret: string
         }
@@ -267,6 +268,7 @@ export type Database = {
           integration_id: string
           meta_app_secret?: string | null
           meta_page_token?: string | null
+          meta_user_token?: string | null
           updated_at?: string
           webhook_secret?: string
         }
@@ -274,6 +276,7 @@ export type Database = {
           integration_id?: string
           meta_app_secret?: string | null
           meta_page_token?: string | null
+          meta_user_token?: string | null
           updated_at?: string
           webhook_secret?: string
         }
@@ -342,7 +345,13 @@ export type Database = {
           last_error: string | null
           last_error_at: string | null
           last_success_at: string | null
+          meta_api_tested_at: string | null
+          meta_app_id: string | null
+          meta_form_id: string | null
+          meta_form_name: string | null
           meta_page_id: string | null
+          meta_pages: Json
+          meta_webhook_verified_at: string | null
           name: string
           project_id: string | null
           provider: string
@@ -360,7 +369,13 @@ export type Database = {
           last_error?: string | null
           last_error_at?: string | null
           last_success_at?: string | null
+          meta_api_tested_at?: string | null
+          meta_app_id?: string | null
+          meta_form_id?: string | null
+          meta_form_name?: string | null
           meta_page_id?: string | null
+          meta_pages?: Json
+          meta_webhook_verified_at?: string | null
           name: string
           project_id?: string | null
           provider: string
@@ -378,7 +393,13 @@ export type Database = {
           last_error?: string | null
           last_error_at?: string | null
           last_success_at?: string | null
+          meta_api_tested_at?: string | null
+          meta_app_id?: string | null
+          meta_form_id?: string | null
+          meta_form_name?: string | null
           meta_page_id?: string | null
+          meta_pages?: Json
+          meta_webhook_verified_at?: string | null
           name?: string
           project_id?: string | null
           provider?: string
@@ -414,6 +435,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           email: string | null
+          external_provider: string | null
           external_ref: string | null
           full_name: string
           id: string
@@ -442,6 +464,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           email?: string | null
+          external_provider?: string | null
           external_ref?: string | null
           full_name: string
           id?: string
@@ -470,6 +493,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           email?: string | null
+          external_provider?: string | null
           external_ref?: string | null
           full_name?: string
           id?: string
@@ -530,6 +554,77 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_oauth_states: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string
+          integration_id: string
+          redirect_uri: string
+          state_hash: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at: string
+          integration_id: string
+          redirect_uri: string
+          state_hash: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string
+          integration_id?: string
+          redirect_uri?: string
+          state_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_oauth_states_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "meta_oauth_states_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "lead_integrations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      meta_page_credentials: {
+        Row: {
+          integration_id: string
+          page_access_token: string
+          page_id: string
+          updated_at: string
+        }
+        Insert: {
+          integration_id: string
+          page_access_token: string
+          page_id: string
+          updated_at?: string
+        }
+        Update: {
+          integration_id?: string
+          page_access_token?: string
+          page_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "meta_page_credentials_integration_id_fkey"
+            columns: ["integration_id"]
+            isOneToOne: false
+            referencedRelation: "lead_integrations"
             referencedColumns: ["id"]
           },
         ]
@@ -837,6 +932,38 @@ export type Database = {
         }
         Relationships: []
       }
+      user_settings: {
+        Row: {
+          date_format: string
+          followup_reminders: boolean
+          profile_id: string
+          timezone: string
+          updated_at: string
+        }
+        Insert: {
+          date_format?: string
+          followup_reminders?: boolean
+          profile_id: string
+          timezone?: string
+          updated_at?: string
+        }
+        Update: {
+          date_format?: string
+          followup_reminders?: boolean
+          profile_id?: string
+          timezone?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_settings_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -852,6 +979,14 @@ export type Database = {
       can_edit_lead: { Args: { _owner: string }; Returns: boolean }
       can_view_all_leads: { Args: never; Returns: boolean }
       can_view_lead: { Args: { _owner: string }; Returns: boolean }
+      consume_meta_oauth_state: {
+        Args: { _state_hash: string }
+        Returns: {
+          created_by: string
+          integration_id: string
+          redirect_uri: string
+        }[]
+      }
       current_profile_id: { Args: never; Returns: string }
       get_my_profile: {
         Args: never

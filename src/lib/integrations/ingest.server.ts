@@ -73,8 +73,11 @@ export async function ingestLead(integration: Integration, lead: NormalizedLead)
   if (!name) return { status: "failed", error: "Missing name", externalId };
 
   if (externalId) {
-    const { data: dup } = await supabaseAdmin.from("leads").select("id").eq("integration_id", integration.id).eq("external_ref", externalId).maybeSingle();
+    const { data: dup } = await supabaseAdmin.from("leads").select("id").eq("external_provider", integration.provider).eq("external_ref", externalId).maybeSingle();
     if (dup) return { status: "duplicate", leadId: dup.id, externalId };
+    // Backward compatibility for leads created before provider-wide deduplication.
+    const { data: legacyDup } = await supabaseAdmin.from("leads").select("id").eq("integration_id", integration.id).eq("external_ref", externalId).maybeSingle();
+    if (legacyDup) return { status: "duplicate", leadId: legacyDup.id, externalId };
   }
 
   let projectId = integration.project_id;
@@ -100,12 +103,15 @@ export async function ingestLead(integration: Integration, lead: NormalizedLead)
     full_name: name.slice(0, 120), mobile, whatsapp: mobile, email: lead.email?.trim() || null, city: lead.city?.trim() || null,
     project_id: projectId, configuration: lead.configuration?.trim() || null, budget_max: budget,
     source: SOURCES.includes(src) ? src : "other", campaign_id: campaignId, owner_id: ownerId, status: "new",
-    external_ref: externalId, integration_id: integration.id, possible_duplicate_of: same?.[0]?.id ?? null,
+    external_ref: externalId, external_provider: integration.provider, integration_id: integration.id, possible_duplicate_of: same?.[0]?.id ?? null,
     raw_payload: { integration: integration.name, campaign: lead.campaign ?? null, ...(lead.meta ?? {}) } as never,
     ...(lead.submitted_at && !isNaN(Date.parse(lead.submitted_at)) ? { created_at: new Date(lead.submitted_at).toISOString() } : {}),
   }).select("id").single();
   if (error) {
-    if (error.code === "23505") return { status: "duplicate", externalId };
+    if (error.code === "23505") {
+      const { data: existing } = await supabaseAdmin.from("leads").select("id").eq("external_provider", integration.provider).eq("external_ref", externalId).maybeSingle();
+      return { status: "duplicate", leadId: existing?.id, externalId };
+    }
     return { status: "failed", error: error.message, externalId };
   }
   await supabaseAdmin.from("lead_activities").insert({ lead_id: created.id, type: "created",
@@ -120,6 +126,9 @@ export async function processAndLog(integration: Integration, lead: NormalizedLe
   await logEvent({ integration_id: integration.id, provider: integration.provider, external_id: r.externalId, status: r.status,
     error: r.error ?? null, lead_id: r.leadId ?? null, payload: r.status === "failed" ? (retryPayload as never) : null });
   if (r.status === "failed") await markError(integration, r.error ?? "Failed");
+  if (r.status === "success" || r.status === "duplicate") {
+    await supabaseAdmin.from("lead_integrations").update({ status: "connected", last_success_at: new Date().toISOString(), last_error: null, last_error_at: null }).eq("id", integration.id);
+  }
   return r;
 }
 

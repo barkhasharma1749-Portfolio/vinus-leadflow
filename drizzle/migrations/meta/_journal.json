@@ -78,6 +78,41 @@
       "when": 1794844565725,
       "tag": "0010_integration_secrets_autocreate",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794990832475,
+      "tag": "0011_integration_settings_and_global_deduplication",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794990903177,
+      "tag": "0012_meta_oauth_and_connection_verification",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794990987288,
+      "tag": "0013_secure_meta_oauth_state_consumption",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794991123384,
+      "tag": "0014_user_settings_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1794991222507,
+      "tag": "0015_secure_meta_page_connections",
+      "breakpoints": true
     }
   ]
 }
