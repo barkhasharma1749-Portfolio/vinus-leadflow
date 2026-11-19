@@ -185,6 +185,6 @@ export async function fetchMetaLead(leadgenId: string, pageToken: string): Promi
     configuration: get("configuration", "bhk"), budget: get("budget"), external_id: leadgenId,
     campaign: (body["campaign_name"] as string) ?? null, submitted_at: (body["created_time"] as string) ?? null,
     source: body["platform"] === "ig" ? "instagram_ads" : "facebook_ads",
-    meta: { meta_ad_id: body["ad_id"] ?? null, meta_form_id: body["form_id"] ?? null, meta_campaign_id: body["campaign_id"] ?? null },
+    meta: { meta_ad_id: body["ad_id"] ?? null, meta_ad_name: body["ad_name"] ?? null, meta_form_id: body["form_id"] ?? null, meta_campaign_id: body["campaign_id"] ?? null },
   };
 }

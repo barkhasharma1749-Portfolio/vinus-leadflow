@@ -11,6 +11,7 @@ import {
   Menu,
   PhoneCall,
   Search,
+  Settings,
   Users,
   UsersRound,
   X,
@@ -39,6 +40,7 @@ const NAV = [
   { to: "/projects", label: "Projects", icon: Building2 },
   { to: "/pipeline", label: "Sales Pipeline", icon: KanbanSquare },
   { to: "/team", label: "Team Management", icon: UsersRound },
+  { to: "/settings", label: "Settings", icon: Settings },
 ] as const;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -109,7 +111,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           ))}
         </nav>
         <div className="mx-3 mt-4 rounded-lg border border-dashed border-sidebar-border p-3 text-xs text-muted-foreground">
-          Customers, Campaigns, Reports, Team and Settings arrive in the next phase.
+          Customers, Campaigns and Reports arrive in the next phase.
         </div>
       </aside>
 

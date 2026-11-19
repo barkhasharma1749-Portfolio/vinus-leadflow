@@ -16,6 +16,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedFollowUpsRouteImport } from './routes/_authenticated/follow-ups'
 import { Route as AuthenticatedPipelineRouteImport } from './routes/_authenticated/pipeline'
 import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as AuthenticatedSiteVisitsRouteImport } from './routes/_authenticated/site-visits'
 import { Route as AuthenticatedTeamRouteImport } from './routes/_authenticated/team'
 import { Route as AuthenticatedLeadsIndexRouteImport } from './routes/_authenticated/leads.index'
@@ -23,6 +24,7 @@ import { Route as AuthenticatedLeadsLeadIdRouteImport } from './routes/_authenti
 import { Route as ApiPublicIntegrationsGoogleTokenRouteImport } from './routes/api/public/integrations/google.$token'
 import { Route as ApiPublicIntegrationsMetaTokenRouteImport } from './routes/api/public/integrations/meta.$token'
 import { Route as ApiPublicIntegrationsWebhookTokenRouteImport } from './routes/api/public/integrations/webhook.$token'
+import { Route as ApiPublicIntegrationsMetaOauthCallbackRouteImport } from './routes/api/public/integrations/meta.oauth.callback'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -56,6 +58,11 @@ const AuthenticatedPipelineRoute = AuthenticatedPipelineRouteImport.update({
 const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSiteVisitsRoute = AuthenticatedSiteVisitsRouteImport.update({
@@ -97,6 +104,12 @@ const ApiPublicIntegrationsWebhookTokenRoute =
     path: '/api/public/integrations/webhook/$token',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicIntegrationsMetaOauthCallbackRoute =
+  ApiPublicIntegrationsMetaOauthCallbackRouteImport.update({
+    id: '/api/public/integrations/meta/oauth/callback',
+    path: '/api/public/integrations/meta/oauth/callback',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -105,6 +118,7 @@ export interface FileRoutesByFullPath {
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/projects': typeof AuthenticatedProjectsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/site-visits': typeof AuthenticatedSiteVisitsRoute
   '/team': typeof AuthenticatedTeamRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
@@ -112,6 +126,7 @@ export interface FileRoutesByFullPath {
   '/api/public/integrations/google/$token': typeof ApiPublicIntegrationsGoogleTokenRoute
   '/api/public/integrations/meta/$token': typeof ApiPublicIntegrationsMetaTokenRoute
   '/api/public/integrations/webhook/$token': typeof ApiPublicIntegrationsWebhookTokenRoute
+  '/api/public/integrations/meta/oauth/callback': typeof ApiPublicIntegrationsMetaOauthCallbackRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -120,6 +135,7 @@ export interface FileRoutesByTo {
   '/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/pipeline': typeof AuthenticatedPipelineRoute
   '/projects': typeof AuthenticatedProjectsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/site-visits': typeof AuthenticatedSiteVisitsRoute
   '/team': typeof AuthenticatedTeamRoute
   '/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
@@ -127,6 +143,7 @@ export interface FileRoutesByTo {
   '/api/public/integrations/google/$token': typeof ApiPublicIntegrationsGoogleTokenRoute
   '/api/public/integrations/meta/$token': typeof ApiPublicIntegrationsMetaTokenRoute
   '/api/public/integrations/webhook/$token': typeof ApiPublicIntegrationsWebhookTokenRoute
+  '/api/public/integrations/meta/oauth/callback': typeof ApiPublicIntegrationsMetaOauthCallbackRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -137,6 +154,7 @@ export interface FileRoutesById {
   '/_authenticated/follow-ups': typeof AuthenticatedFollowUpsRoute
   '/_authenticated/pipeline': typeof AuthenticatedPipelineRoute
   '/_authenticated/projects': typeof AuthenticatedProjectsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/_authenticated/site-visits': typeof AuthenticatedSiteVisitsRoute
   '/_authenticated/team': typeof AuthenticatedTeamRoute
   '/_authenticated/leads/$leadId': typeof AuthenticatedLeadsLeadIdRoute
@@ -144,6 +162,7 @@ export interface FileRoutesById {
   '/api/public/integrations/google/$token': typeof ApiPublicIntegrationsGoogleTokenRoute
   '/api/public/integrations/meta/$token': typeof ApiPublicIntegrationsMetaTokenRoute
   '/api/public/integrations/webhook/$token': typeof ApiPublicIntegrationsWebhookTokenRoute
+  '/api/public/integrations/meta/oauth/callback': typeof ApiPublicIntegrationsMetaOauthCallbackRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -154,6 +173,7 @@ export interface FileRouteTypes {
     | '/follow-ups'
     | '/pipeline'
     | '/projects'
+    | '/settings'
     | '/site-visits'
     | '/team'
     | '/leads/$leadId'
@@ -161,6 +181,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/google/$token'
     | '/api/public/integrations/meta/$token'
     | '/api/public/integrations/webhook/$token'
+    | '/api/public/integrations/meta/oauth/callback'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -169,6 +190,7 @@ export interface FileRouteTypes {
     | '/follow-ups'
     | '/pipeline'
     | '/projects'
+    | '/settings'
     | '/site-visits'
     | '/team'
     | '/leads/$leadId'
@@ -176,6 +198,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/google/$token'
     | '/api/public/integrations/meta/$token'
     | '/api/public/integrations/webhook/$token'
+    | '/api/public/integrations/meta/oauth/callback'
   id:
     | '__root__'
     | '/'
@@ -185,6 +208,7 @@ export interface FileRouteTypes {
     | '/_authenticated/follow-ups'
     | '/_authenticated/pipeline'
     | '/_authenticated/projects'
+    | '/_authenticated/settings'
     | '/_authenticated/site-visits'
     | '/_authenticated/team'
     | '/_authenticated/leads/$leadId'
@@ -192,6 +216,7 @@ export interface FileRouteTypes {
     | '/api/public/integrations/google/$token'
     | '/api/public/integrations/meta/$token'
     | '/api/public/integrations/webhook/$token'
+    | '/api/public/integrations/meta/oauth/callback'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -201,6 +226,7 @@ export interface RootRouteChildren {
   ApiPublicIntegrationsGoogleTokenRoute: typeof ApiPublicIntegrationsGoogleTokenRoute
   ApiPublicIntegrationsMetaTokenRoute: typeof ApiPublicIntegrationsMetaTokenRoute
   ApiPublicIntegrationsWebhookTokenRoute: typeof ApiPublicIntegrationsWebhookTokenRoute
+  ApiPublicIntegrationsMetaOauthCallbackRoute: typeof ApiPublicIntegrationsMetaOauthCallbackRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -254,6 +280,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedProjectsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/site-visits': {
       id: '/_authenticated/site-visits'
       path: '/site-visits'
@@ -303,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicIntegrationsWebhookTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/integrations/meta/oauth/callback': {
+      id: '/api/public/integrations/meta/oauth/callback'
+      path: '/api/public/integrations/meta/oauth/callback'
+      fullPath: '/api/public/integrations/meta/oauth/callback'
+      preLoaderRoute: typeof ApiPublicIntegrationsMetaOauthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -311,6 +351,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedFollowUpsRoute: typeof AuthenticatedFollowUpsRoute
   AuthenticatedPipelineRoute: typeof AuthenticatedPipelineRoute
   AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
   AuthenticatedSiteVisitsRoute: typeof AuthenticatedSiteVisitsRoute
   AuthenticatedTeamRoute: typeof AuthenticatedTeamRoute
   AuthenticatedLeadsLeadIdRoute: typeof AuthenticatedLeadsLeadIdRoute
@@ -322,6 +363,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedFollowUpsRoute: AuthenticatedFollowUpsRoute,
   AuthenticatedPipelineRoute: AuthenticatedPipelineRoute,
   AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
   AuthenticatedSiteVisitsRoute: AuthenticatedSiteVisitsRoute,
   AuthenticatedTeamRoute: AuthenticatedTeamRoute,
   AuthenticatedLeadsLeadIdRoute: AuthenticatedLeadsLeadIdRoute,
@@ -339,6 +381,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicIntegrationsMetaTokenRoute: ApiPublicIntegrationsMetaTokenRoute,
   ApiPublicIntegrationsWebhookTokenRoute:
     ApiPublicIntegrationsWebhookTokenRoute,
+  ApiPublicIntegrationsMetaOauthCallbackRoute:
+    ApiPublicIntegrationsMetaOauthCallbackRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

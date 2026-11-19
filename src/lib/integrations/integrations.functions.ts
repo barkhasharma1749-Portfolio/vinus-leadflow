@@ -36,10 +36,9 @@ async function ensureIntegration(provider: string, name: string, source: string)
   return data as Integration;
 }
 
-const emptyInput = (i: Record<string, never>) => i;
 
 export const getIntegrationSettings = createServerFn({ method: "GET" })
-  .middleware([requireSupabaseAuth]).inputValidator(emptyInput)
+  .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     await assertAdmin(context.supabase);
     const db = await adminDb();
@@ -57,13 +56,9 @@ export const getIntegrationSettings = createServerFn({ method: "GET" })
     if (error) throw new Error("Unable to load integration logs.");
     const { data: projects } = await db.from("projects").select("id,name").order("name");
     const { data: team } = await db.from("profiles").select("id,full_name,is_active,email").order("full_name");
-    const { data: settings } = await db.from("user_settings").select("timezone,date_format,followup_reminders")
-      .eq("profile_id", context.userId).maybeSingle();
-    // context.userId is the auth user id; preferences are keyed to the profile id, obtained securely via RLS.
     const { data: ownProfile } = await context.supabase.rpc("get_my_profile");
     const profileId = (ownProfile as { id: string }[] | null)?.[0]?.id;
     const { data: ownSettings } = profileId ? await db.from("user_settings").select("timezone,date_format,followup_reminders").eq("profile_id", profileId).maybeSingle() : { data: null };
-    void settings;
     return {
       integrations,
       events: events ?? [],
@@ -192,7 +187,7 @@ export const loadMetaPages = createServerFn({ method: "POST" })
     const pages = (result.data ?? []).map((page) => ({ id: page.id, name: page.name,
       forms: (page.leadgen_forms?.data ?? []).filter((form) => !form.status || form.status === "ACTIVE").map(({ id: formId, name: formName }) => ({ id: formId, name: formName })),
     }));
-    const { error } = await db.from("lead_integrations").update({ meta_pages: result.data ?? [] as unknown as Json }).eq("id", id);
+    const { error } = await db.from("lead_integrations").update({ meta_pages: pages as unknown as Json }).eq("id", id);
     if (error) throw new Error("Pages loaded, but could not be saved. Please try again.");
     for (const page of result.data ?? []) {
       const { error: pageError } = await db.from("meta_page_credentials").upsert({ integration_id: id, page_id: page.id, page_access_token: page.access_token, updated_at: new Date().toISOString() });
@@ -209,23 +204,21 @@ export const selectMetaForm = createServerFn({ method: "POST" })
     const id = validId(String(value["id"] ?? ""));
     const pageId = String(value["pageId"] ?? "");
     const formId = String(value["formId"] ?? "");
-    const pages = (object({ pages: value["pages"] }).pages ?? []) as { id: string; name: string; forms: { id: string; name: string }[] }[];
-    const page = pages.find((p) => p.id === pageId);
-    const form = page?.forms.find((f) => f.id === formId);
-    if (!page || !form) throw new Error("Choose a valid Page and active lead form.");
     const db = await adminDb();
     const [{ data: secret }, { data: integration }] = await Promise.all([
       db.from("meta_page_credentials").select("page_access_token").eq("integration_id", id).eq("page_id", pageId).single(),
       db.from("lead_integrations").select("meta_pages").eq("id", id).single(),
     ]);
+    const pages = (integration?.meta_pages ?? []) as { id: string; name: string; forms: { id: string; name: string }[] }[];
+    const page = pages.find((p) => p.id === pageId);
+    const form = page?.forms.find((f) => f.id === formId);
+    if (!page || !form) throw new Error("Choose a valid Page and active lead form.");
     if (!secret?.page_access_token) throw new Error("The Page was not loaded securely. Reload Pages and try again.");
     const response = await fetch(`https://graph.facebook.com/v21.0/${encodeURIComponent(pageId)}/subscribed_apps?subscribed_fields=leadgen&access_token=${encodeURIComponent(secret.page_access_token)}`, { method: "POST" });
     const result = await response.json() as { success?: boolean; error?: { message?: string } };
     if (!response.ok || !result.success) throw new Error(`Meta could not subscribe the selected Page to lead updates: ${result.error?.message ?? response.status}`);
-    const pageDetails = ((integration?.meta_pages ?? []) as { id: string; name: string }[]).find((p) => p.id === pageId);
     const { error } = await db.from("lead_integrations").update({ meta_page_id: pageId, meta_form_id: formId, meta_form_name: form.name,
-      name: `Meta · ${pageDetails?.name ?? pageId} · ${form.name}`, meta_webhook_verified_at: new Date().toISOString(),
-      status: "connected", last_error: null, updated_at: new Date().toISOString() }).eq("id", id);
+      name: `Meta · ${page.name} · ${form.name}`, status: "awaiting_configuration", last_error: null, updated_at: new Date().toISOString() }).eq("id", id);
     if (error) throw new Error("Page subscribed, but the CRM could not save this selection.");
     return { ok: true };
   });
@@ -331,30 +324,3 @@ export const saveMetaAppSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-export const beginMetaOAuth = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth]).inputValidator((input: unknown) => object(input))
-  .handler(async ({ data, context }) => {
-    await assertAdmin(context.supabase);
-    const value = object(data);
-    const id = validId(String(value["id"] ?? ""));
-    const origin = String(value["origin"] ?? "");
-    const url = new URL(origin);
-    if (url.protocol !== "https:" && url.hostname !== "localhost") throw new Error("Meta connection must start from the secure CRM site.");
-    const db = await adminDb();
-    const { data: integration } = await db.from("lead_integrations").select("meta_app_id").eq("id", id).single();
-    const appId = integration?.meta_app_id || process.env["META_APP_ID"] || "";
-    const appSecret = process.env["META_APP_SECRET"] || "";
-    if (!appId || !appSecret) throw new Error("Set META_APP_ID and META_APP_SECRET in the secure backend settings before connecting Meta.");
-    const { data: ownProfile } = await context.supabase.rpc("get_my_profile");
-    const profileId = (ownProfile as { id: string }[] | null)?.[0]?.id;
-    if (!profileId) throw new Error("Your team profile could not be found.");
-    const verifier = [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const hashBytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier));
-    const hash = [...new Uint8Array(hashBytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
-    const redirectUri = new URL("/api/public/integrations/meta/oauth/callback", url.origin).toString();
-    const { error } = await db.from("meta_oauth_states").insert({ state_hash: hash, integration_id: id, created_by: profileId, redirect_uri: redirectUri, expires_at: new Date(Date.now() + 10 * 60_000).toISOString() });
-    if (error) throw new Error("Unable to start Meta connection securely.");
-    const authorize = new URL("https://www.facebook.com/v21.0/dialog/oauth");
-    authorize.search = new URLSearchParams({ client_id: appId, redirect_uri: redirectUri, state: verifier, response_type: "code", scope: "pages_show_list,pages_read_engagement,leads_retrieval" }).toString();
-    return { url: authorize.toString() };
-  });
