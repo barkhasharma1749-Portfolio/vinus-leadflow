@@ -24,7 +24,9 @@ export const Route = createFileRoute("/api/public/integrations/meta/$token")({
         const integration = await m.loadIntegration(params.token);
         if (!integration || integration.provider !== "meta") return new Response("Not found", { status: 404 });
         const secrets = await m.loadSecrets(integration.id);
-        const raw = await request.text();
+        let raw: string;
+        try { raw = new TextDecoder().decode(await m.readLimitedBody(request)); }
+        catch { return new Response("Request body too large", { status: 413 }); }
         if (!secrets?.meta_app_secret) return new Response("Not configured", { status: 503 });
         const sig = (request.headers.get("x-hub-signature-256") ?? "").replace("sha256=", "");
         const expected = await m.hmacSha256Hex(secrets.meta_app_secret, raw);

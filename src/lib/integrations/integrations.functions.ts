@@ -85,7 +85,7 @@ export const saveGeneralSettings = createServerFn({ method: "POST" })
     const profileId = (ownProfile as { id: string }[] | null)?.[0]?.id;
     if (!profileId) throw new Error("Your team profile could not be found.");
     const db = await adminDb();
-    const { error } = await db.from("user_settings").upsert({ profile_id: profileId, timezone, date_format: dateFormat, followup_reminders: reminders, updated_at: new Date().toISOString() });
+    const { error } = await context.supabase.from("user_settings").upsert({ profile_id: profileId, timezone, date_format: dateFormat, followup_reminders: reminders, updated_at: new Date().toISOString() });
     if (error) throw new Error("Unable to save your settings.");
     return { ok: true };
   });
@@ -104,10 +104,15 @@ export const saveIntegrationConfig = createServerFn({ method: "POST" })
     const project = value["project_id"] === undefined ? integration.project_id : (String(value["project_id"]) || null);
     const mapping = value["field_mapping"] === undefined ? integration.field_mapping : object(value["field_mapping"]);
     const source = value["source"] === undefined ? integration.source : String(value["source"]);
+    if (Object.values(mapping).some((v) => typeof v !== "string" || v.length > 200)) throw new Error("Field mappings must contain field names as text.");
     if (!name || name.length > 120 || !["meta_ads", "google_ads", "website", "whatsapp", "organic", "referral", "property_portal", "walk_in", "calling", "other"].includes(source)) {
       throw new Error("Please provide an integration name and a valid lead source.");
     }
-    if (owner && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(owner)) throw new Error("Choose a valid active team member.");
+    if (owner) {
+      if (!/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(owner)) throw new Error("Choose a valid active team member.");
+      const { data: member } = await db.from("profiles").select("id").eq("id", owner).eq("is_active", true).maybeSingle();
+      if (!member) throw new Error("Choose an active team member.");
+    }
     if (project && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(project)) throw new Error("Choose a valid project.");
     const { data: updated, error } = await db.from("lead_integrations").update({
       name, source: source as Integration["source"], default_owner_id: owner, project_id: project,
@@ -161,9 +166,9 @@ export const saveMetaCredentials = createServerFn({ method: "POST" })
       if (error) throw new Error("Unable to save Meta app settings.");
     }
     if (appSecret || userToken) {
-      const values: Record<string, string> = { updated_at: new Date().toISOString() };
-      if (appSecret) values["meta_app_secret"] = appSecret;
-      if (userToken) values["meta_user_token"] = userToken;
+      const values: Database["public"]["Tables"]["integration_secrets"]["Update"] = { updated_at: new Date().toISOString() };
+      if (appSecret) values.meta_app_secret = appSecret;
+      if (userToken) values.meta_user_token = userToken;
       const { error } = await db.from("integration_secrets").update(values).eq("integration_id", id);
       if (error) throw new Error("Unable to save Meta credentials.");
     }
@@ -184,7 +189,7 @@ export const loadMetaPages = createServerFn({ method: "POST" })
     const response = await fetch(`https://graph.facebook.com/v21.0/me/accounts?fields=id,name,access_token,leadgen_forms{id,name,status}&limit=100&access_token=${encodeURIComponent(secrets.meta_user_token)}`);
     const result = await response.json() as { data?: { id: string; name: string; access_token: string; leadgen_forms?: { data?: { id: string; name: string; status?: string }[] } }[]; error?: { message?: string } };
     if (!response.ok) throw new Error(`Meta could not load your Pages: ${result.error?.message ?? response.status}`);
-    const pages = (result.data ?? []).map((page) => ({ id: page.id, name: page.name,
+    const pages = (result["data"] ?? []).map((page) => ({ id: page.id, name: page.name,
       forms: (page.leadgen_forms?.data ?? []).filter((form) => !form.status || form.status === "ACTIVE").map(({ id: formId, name: formName }) => ({ id: formId, name: formName })),
     }));
     const { error } = await db.from("lead_integrations").update({ meta_pages: pages as unknown as Json }).eq("id", id);
@@ -285,8 +290,9 @@ export const beginMetaConnection = createServerFn({ method: "POST" })
     await assertAdmin(context.supabase);
     const id = validId(String(object(data)["id"] ?? ""));
     const origin = String(object(data)["origin"] ?? "");
-    const url = new URL(origin);
-    if (!url.protocol.startsWith("https") && url.hostname !== "localhost") throw new Error("Meta connection must start from the secure CRM site.");
+    let url: URL;
+    try { url = new URL(origin); } catch { throw new Error("Meta connection must start from the CRM site."); }
+    if ((!url.protocol.startsWith("https") && url.hostname !== "localhost") || (url.hostname !== "localhost" && !url.hostname.endsWith(".lovable.app"))) throw new Error("Meta connection must start from the secure CRM site.");
     const db = await adminDb();
     const { data: integration } = await db.from("lead_integrations").select("meta_app_id").eq("id", id).single();
     const appId = integration?.meta_app_id || process.env["META_APP_ID"] || "";

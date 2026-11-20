@@ -27,6 +27,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "description", content: "CRM preferences, lead integrations and integration logs." },
       { property: "og:title", content: "Settings — Vinus Consulting CRM" },
       { property: "og:description", content: "CRM preferences, lead integrations and integration logs." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
@@ -129,7 +131,7 @@ function IntegrationCard({ i, data }: { i: Integ; data: Data }) {
   const origin = typeof window !== "undefined" ? window.location.origin : "";
   const path = i.provider === "meta" ? "meta" : i.provider === "google_ads" ? "google" : "webhook";
   const url = `${origin}/api/public/integrations/${path}/${i.public_token}`;
-  const st = STATUS[i.status] ?? STATUS["not_connected"]!;
+  const st = STATUS[i.status] ?? { label: "Not Connected", cls: "bg-muted text-muted-foreground" };
 
   async function run<T>(fn: () => Promise<T>, ok?: string) {
     try { const r = await fn(); if (ok) toast.success(ok); refresh(); return r; } catch (e) { toast.error((e as Error).message, { duration: 8000 }); }
@@ -275,7 +277,7 @@ function Logs() {
             <tr key={e.id} className="border-b last:border-0">
               <td className="px-4 py-3 whitespace-nowrap">{new Date(e.received_at).toLocaleString("en-IN")}</td>
               <td className="px-4 py-3">{name(e.integration_id)}</td>
-              <td className="px-4 py-3">{e.lead_id ? <a className="text-primary underline" href={`/leads/${e.lead_id}`}>Open lead</a> : "—"}</td>
+      <td className="px-4 py-3">{e.lead_id ? <a className="text-primary underline" href={`/leads/${e.lead_id}`}>Open lead</a> : "—"}</td>
               <td className="px-4 py-3 break-all">{e.external_id || "—"}</td>
               <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs ${e.status === "success" ? "bg-accent/15 text-accent" : e.status === "failed" ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
                 {e.status === "success" ? "Success" : e.status === "failed" ? "Failed" : e.status === "duplicate" ? "Duplicate (skipped)" : "Test"}</span></td>

@@ -38,6 +38,29 @@ export async function hmacSha256Hex(secret: string, body: string): Promise<strin
   return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+export async function readLimitedBody(request: Request, maxBytes = 1_048_576): Promise<Uint8Array> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (declared > maxBytes) throw new Error("Request body is too large.");
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      throw new Error("Request body is too large.");
+    }
+    chunks.push(value);
+  }
+  const body = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) { body.set(chunk, offset); offset += chunk.byteLength; }
+  return body;
+}
+
 function parseBudget(v: unknown): number | null {
   if (v == null || v === "") return null;
   if (typeof v === "number") return v;
@@ -108,9 +131,9 @@ export async function ingestLead(integration: Integration, lead: NormalizedLead)
     ...(lead.submitted_at && !isNaN(Date.parse(lead.submitted_at)) ? { created_at: new Date(lead.submitted_at).toISOString() } : {}),
   }).select("id").single();
   if (error) {
-    if (error.code === "23505") {
+    if (error.code === "23505" && externalId) {
       const { data: existing } = await supabaseAdmin.from("leads").select("id").eq("external_provider", integration.provider).eq("external_ref", externalId).maybeSingle();
-      return { status: "duplicate", leadId: existing?.id, externalId };
+      return { status: "duplicate", ...(existing?.id ? { leadId: existing.id } : {}), externalId };
     }
     return { status: "failed", error: error.message, externalId };
   }
@@ -144,6 +167,7 @@ const ALIASES: Record<string, string[]> = {
 };
 
 export function parseGeneric(payload: unknown, mapping: Record<string, string>): NormalizedLead {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Webhook body must be a JSON object or form submission.");
   const out: Record<string, unknown> = {};
   for (const field of Object.keys(ALIASES)) {
     const key = mapping[field];
