@@ -20,6 +20,11 @@ export const Route = createFileRoute("/api/public/integrations/google/$token")({
           await logEvent({ integration_id: integration.id, provider: "google_ads", status: "failed", error: "Invalid webhook key", external_id: null });
           return Response.json({ error: "Invalid key" }, { status: 401 });
         }
+        if (p["is_test"] === true) {
+          const { markTestOk } = await import("@/lib/integrations/ingest.server");
+          await markTestOk(integration, typeof p["lead_id"] === "string" ? p["lead_id"] : null);
+          return Response.json({});
+        }
         const r = await processAndLog(integration, parseGoogle(p), p);
         if (r.status === "failed") return Response.json({ error: r.error }, { status: 422 });
         return Response.json({});

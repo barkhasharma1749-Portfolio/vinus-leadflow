@@ -27,6 +27,11 @@ export const Route = createFileRoute("/api/public/integrations/webhook/$token")(
           } else payload = JSON.parse(new TextDecoder().decode(bytes));
           if (!payload || typeof payload !== "object" || Array.isArray(payload)) return Response.json({ error: "Expected an object payload" }, { status: 400 });
         } catch { return Response.json({ error: "Invalid body" }, { status: 400 }); }
+        if ((payload as Record<string, unknown>)["is_test"] === true) {
+          const { markTestOk } = await import("@/lib/integrations/ingest.server");
+          await markTestOk(integration, null);
+          return Response.json({ ok: true, status: "test" });
+        }
         const r = await processAndLog(integration, parseGeneric(payload, integration.field_mapping as Record<string, string>), payload);
         if (r.status === "failed") return Response.json({ ok: false, error: r.error }, { status: 422 });
         return Response.json({ ok: true, status: r.status, lead_id: r.leadId ?? null });

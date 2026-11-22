@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database, Json } from "@/integrations/supabase/types";
 
@@ -237,8 +238,17 @@ export const testIntegration = createServerFn({ method: "POST" })
     const { data: integration } = await db.from("lead_integrations").select("*").eq("id", id).single();
     if (!integration) throw new Error("Integration not found.");
     if (integration.provider !== "meta") {
-      if (integration.provider === "google_ads") return { ok: false, message: "Submit the Google Ads test payload shown in the setup steps. Connected status is set after the authenticated test request reaches this CRM." };
-      return { ok: integration.status === "connected", message: integration.status === "connected" ? "A real request was received successfully." : "Send the authenticated sample payload from your website or automation tool to test this integration." };
+      const { data: sec } = await db.from("integration_secrets").select("webhook_secret").eq("integration_id", id).single();
+      if (!sec?.webhook_secret) return { ok: false, message: "No key configured. Rotate the key first." };
+      const origin = new URL(getRequest().url).origin;
+      const isGoogle = integration.provider === "google_ads";
+      const res = await fetch(`${origin}/api/public/integrations/${isGoogle ? "google" : "webhook"}/${integration.public_token}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", ...(isGoogle ? {} : { "x-api-key": sec.webhook_secret }) },
+        body: JSON.stringify(isGoogle ? { is_test: true, google_key: sec.webhook_secret, lead_id: "crm-self-test" } : { is_test: true }),
+      }).catch(() => null);
+      if (!res || !res.ok) return { ok: false, message: `Endpoint test failed (${res?.status ?? "unreachable"}).` };
+      return { ok: true, message: "Endpoint and key verified. No lead was created. Leads will appear as soon as your platform sends them." };
     }
     const [{ data: secret }, { data: pageSecret }] = await Promise.all([
       db.from("integration_secrets").select("meta_app_secret").eq("integration_id", id).single(),
@@ -330,3 +340,22 @@ export const saveMetaAppSettings = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+
+export const disconnectIntegration = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth]).inputValidator((input: unknown) => object(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.supabase);
+    const id = validId(String(object(data)["id"] ?? ""));
+    const db = await adminDb();
+    const { data: integration } = await db.from("lead_integrations").select("provider").eq("id", id).single();
+    if (!integration) throw new Error("Integration not found.");
+    const key = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await db.from("integration_secrets").update({ webhook_secret: key, ...(integration.provider === "meta" ? { meta_user_token: null, meta_page_token: null } : {}), updated_at: new Date().toISOString() }).eq("integration_id", id);
+    if (integration.provider === "meta") await db.from("meta_page_credentials").delete().eq("integration_id", id);
+    const { error } = await db.from("lead_integrations").update({
+      status: "not_connected", last_error: null, last_error_at: null,
+      ...(integration.provider === "meta" ? { meta_page_id: null, meta_form_id: null, meta_form_name: null, meta_pages: [] as unknown as Json, meta_api_tested_at: null, meta_webhook_verified_at: null } : {}),
+    }).eq("id", id);
+    if (error) throw new Error("Unable to disconnect this integration.");
+    return { ok: true };
+  });

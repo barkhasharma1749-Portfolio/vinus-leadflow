@@ -5,7 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Copy, KeyRound, Link2, RefreshCw, RotateCcw } from "lucide-react";
 import {
-  beginMetaConnection, getIntegrationSettings, loadMetaPages, readIntegrationKey, retryEvent, rotateIntegrationKey,
+  beginMetaConnection, disconnectIntegration, getIntegrationSettings, loadMetaPages, readIntegrationKey, retryEvent, rotateIntegrationKey,
   saveGeneralSettings, saveIntegrationConfig, saveMetaAppSettings, selectMetaForm, testIntegration,
 } from "@/lib/integrations/integrations.functions";
 import { fetchCurrentProfile, fetchMyPermissions } from "@/lib/crm/api";
@@ -121,7 +121,7 @@ function IntegrationCard({ i, data }: { i: Integ; data: Data }) {
   const refresh = () => qc.invalidateQueries({ queryKey: ["integration-settings"] });
   const fns = {
     key: useServerFn(readIntegrationKey), rotate: useServerFn(rotateIntegrationKey), save: useServerFn(saveIntegrationConfig),
-    test: useServerFn(testIntegration),
+    test: useServerFn(testIntegration), disconnect: useServerFn(disconnectIntegration),
   };
   const [key, setKey] = useState("");
   const [owner, setOwner] = useState(i.default_owner_id ?? NONE);
@@ -184,6 +184,7 @@ function IntegrationCard({ i, data }: { i: Integ; data: Data }) {
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={saveCfg}>Save</Button>
           <Button size="sm" variant="outline" onClick={async () => { const r = await run(() => fns.test({ data: { id: i.id } })); if (r) (r.ok ? toast.success : toast.info)(r.message, { duration: 8000 }); }}>Test Connection</Button>
+          <Button size="sm" variant="outline" className="text-destructive" onClick={async () => { if (!confirm("Disconnect this integration? Its key will be replaced and it stops receiving leads until reconfigured.")) return; await run(() => fns.disconnect({ data: { id: i.id } }), "Integration disconnected."); setKey(""); }}>Disconnect</Button>
         </div>
         <Instructions i={i} url={url} />
       </CardContent>

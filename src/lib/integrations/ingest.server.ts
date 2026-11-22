@@ -212,3 +212,9 @@ export async function fetchMetaLead(leadgenId: string, pageToken: string): Promi
     meta: { meta_ad_id: body["ad_id"] ?? null, meta_ad_name: body["ad_name"] ?? null, meta_form_id: body["form_id"] ?? null, meta_campaign_id: body["campaign_id"] ?? null },
   };
 }
+
+/** Authenticated test request: verifies the endpoint and key without creating a lead. */
+export async function markTestOk(integration: Integration, externalId: string | null) {
+  await logEvent({ integration_id: integration.id, provider: integration.provider, status: "test", error: "Test request received (no lead created)", external_id: externalId });
+  await supabaseAdmin.from("lead_integrations").update({ status: "connected", last_success_at: new Date().toISOString(), last_error: null, last_error_at: null }).eq("id", integration.id);
+}
