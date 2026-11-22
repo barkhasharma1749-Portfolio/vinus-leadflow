@@ -20,7 +20,9 @@ export const Route = createFileRoute("/api/public/integrations/webhook/$token")(
         try {
           if (ct.includes("application/x-www-form-urlencoded")) payload = Object.fromEntries(new URLSearchParams(new TextDecoder().decode(bytes)).entries());
           else if (ct.includes("multipart/form-data")) {
-            const rebuilt = new Request(request.url, { method: "POST", headers: request.headers, body: bytes });
+            const formBody = new ArrayBuffer(bytes.byteLength);
+            new Uint8Array(formBody).set(bytes);
+            const rebuilt = new Request(request.url, { method: "POST", headers: request.headers, body: formBody });
             payload = Object.fromEntries((await rebuilt.formData()).entries());
           } else payload = JSON.parse(new TextDecoder().decode(bytes));
           if (!payload || typeof payload !== "object" || Array.isArray(payload)) return Response.json({ error: "Expected an object payload" }, { status: 400 });

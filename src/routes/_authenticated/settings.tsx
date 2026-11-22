@@ -134,7 +134,7 @@ function IntegrationCard({ i, data }: { i: Integ; data: Data }) {
   const st = STATUS[i.status] ?? { label: "Not Connected", cls: "bg-muted text-muted-foreground" };
 
   async function run<T>(fn: () => Promise<T>, ok?: string) {
-    try { const r = await fn(); if (ok) toast.success(ok); refresh(); return r; } catch (e) { toast.error((e as Error).message, { duration: 8000 }); }
+    try { const r = await fn(); if (ok) toast.success(ok); refresh(); return r; } catch (e) { toast.error((e as Error).message, { duration: 8000 }); return undefined; }
   }
   async function saveCfg() {
     let m: Record<string, string> = {};

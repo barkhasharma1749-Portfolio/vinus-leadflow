@@ -102,7 +102,7 @@ export const saveIntegrationConfig = createServerFn({ method: "POST" })
     const name = value["name"] === undefined ? integration.name : String(value["name"]).trim();
     const owner = value["default_owner_id"] === undefined ? integration.default_owner_id : (String(value["default_owner_id"]) || null);
     const project = value["project_id"] === undefined ? integration.project_id : (String(value["project_id"]) || null);
-    const mapping = value["field_mapping"] === undefined ? integration.field_mapping : object(value["field_mapping"]);
+    const mapping = value["field_mapping"] === undefined ? object(integration.field_mapping) : object(value["field_mapping"]);
     const source = value["source"] === undefined ? integration.source : String(value["source"]);
     if (Object.values(mapping).some((v) => typeof v !== "string" || v.length > 200)) throw new Error("Field mappings must contain field names as text.");
     if (!name || name.length > 120 || !["meta_ads", "google_ads", "website", "whatsapp", "organic", "referral", "property_portal", "walk_in", "calling", "other"].includes(source)) {
