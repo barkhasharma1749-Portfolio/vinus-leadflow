@@ -28,6 +28,7 @@ export type Database = {
           spend: number | null
           start_date: string | null
         }
+        ComputedFields: never
         Insert: {
           budget?: number | null
           created_at?: string
@@ -81,6 +82,7 @@ export type Database = {
           project_id: string | null
           unit_number: string | null
         }
+        ComputedFields: never
         Insert: {
           booking_amount?: number | null
           booking_date?: string | null
@@ -151,6 +153,7 @@ export type Database = {
           status: Database["public"]["Enums"]["followup_status"]
           type: Database["public"]["Enums"]["followup_type"]
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           completed_at?: string | null
@@ -214,6 +217,7 @@ export type Database = {
           retry_count: number
           status: string
         }
+        ComputedFields: never
         Insert: {
           error?: string | null
           external_id?: string | null
@@ -264,6 +268,7 @@ export type Database = {
           updated_at: string
           webhook_secret: string
         }
+        ComputedFields: never
         Insert: {
           integration_id: string
           meta_app_secret?: string | null
@@ -300,6 +305,7 @@ export type Database = {
           title: string
           type: Database["public"]["Enums"]["activity_type"]
         }
+        ComputedFields: never
         Insert: {
           actor_id?: string | null
           body?: string | null
@@ -340,7 +346,7 @@ export type Database = {
           created_at: string
           default_owner_id: string | null
           enabled: boolean
-          field_mapping: Json
+          field_mapping: NonNullable<Json>
           id: string
           last_error: string | null
           last_error_at: string | null
@@ -350,7 +356,7 @@ export type Database = {
           meta_form_id: string | null
           meta_form_name: string | null
           meta_page_id: string | null
-          meta_pages: Json
+          meta_pages: NonNullable<Json>
           meta_webhook_verified_at: string | null
           name: string
           project_id: string | null
@@ -360,11 +366,12 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_owner_id?: string | null
           enabled?: boolean
-          field_mapping?: Json
+          field_mapping?: NonNullable<Json>
           id?: string
           last_error?: string | null
           last_error_at?: string | null
@@ -374,7 +381,7 @@ export type Database = {
           meta_form_id?: string | null
           meta_form_name?: string | null
           meta_page_id?: string | null
-          meta_pages?: Json
+          meta_pages?: NonNullable<Json>
           meta_webhook_verified_at?: string | null
           name: string
           project_id?: string | null
@@ -388,7 +395,7 @@ export type Database = {
           created_at?: string
           default_owner_id?: string | null
           enabled?: boolean
-          field_mapping?: Json
+          field_mapping?: NonNullable<Json>
           id?: string
           last_error?: string | null
           last_error_at?: string | null
@@ -398,7 +405,7 @@ export type Database = {
           meta_form_id?: string | null
           meta_form_name?: string | null
           meta_page_id?: string | null
-          meta_pages?: Json
+          meta_pages?: NonNullable<Json>
           meta_webhook_verified_at?: string | null
           name?: string
           project_id?: string | null
@@ -455,6 +462,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           budget_max?: number | null
           budget_min?: number | null
@@ -567,6 +575,7 @@ export type Database = {
           redirect_uri: string
           state_hash: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -607,6 +616,7 @@ export type Database = {
           page_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           integration_id: string
           page_access_token: string
@@ -644,6 +654,7 @@ export type Database = {
           team_role: Database["public"]["Enums"]["app_role"]
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -688,6 +699,7 @@ export type Database = {
           profile_id: string
           project_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           profile_id: string
@@ -740,6 +752,7 @@ export type Database = {
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           amenities?: string | null
           area?: string | null
@@ -806,6 +819,7 @@ export type Database = {
           status: Database["public"]["Enums"]["visit_status"]
           visit_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -879,6 +893,7 @@ export type Database = {
           updated_at: string
           view_scope: string
         }
+        ComputedFields: never
         Insert: {
           can_assign?: boolean
           can_delete?: boolean
@@ -918,6 +933,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -940,6 +956,7 @@ export type Database = {
           timezone: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           date_format?: string
           followup_reminders?: boolean
@@ -977,7 +994,7 @@ export type Database = {
         Returns: undefined
       }
       can_edit_lead: { Args: { _owner: string }; Returns: boolean }
-      can_view_all_leads: { Args: never; Returns: boolean }
+      can_view_all_leads: { Args: Record<PropertyKey, never>; Returns: boolean }
       can_view_lead: { Args: { _owner: string }; Returns: boolean }
       consume_meta_oauth_state: {
         Args: { _state_hash: string }
@@ -987,9 +1004,9 @@ export type Database = {
           redirect_uri: string
         }[]
       }
-      current_profile_id: { Args: never; Returns: string }
+      current_profile_id: { Args: Record<PropertyKey, never>; Returns: string }
       get_my_profile: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           avatar_url: string | null
           created_at: string
@@ -1012,7 +1029,7 @@ export type Database = {
         }
       }
       get_team_contacts: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           id: string
@@ -1027,8 +1044,8 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_active_member: { Args: never; Returns: boolean }
-      is_admin_like: { Args: never; Returns: boolean }
+      is_active_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_admin_like: { Args: Record<PropertyKey, never>; Returns: boolean }
       lead_scope_allows: {
         Args: { _owner: string; _scope: string }
         Returns: boolean
