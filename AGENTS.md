@@ -11,3 +11,4 @@
 
 - Keep authorization roles authoritative in `public.user_roles`; `profiles.team_role` is display-only so role changes cannot silently grant privileges.
 - Implement internal CRM actions with authenticated TanStack server functions; external webhooks stay in validated `/api/public/*` routes, using the existing Cloud database rather than a second backend.
+- Keep webhook signature and key comparison helpers in `src/lib/integrations/webhook-security.ts` with fixed test vectors, so provider authentication stays exact-byte and verifiable.

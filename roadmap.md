@@ -13,5 +13,5 @@
 - [ ] Dashboard unchanged, live data refresh
 - [x] Fix Follow-ups "more than one relationship" error (explicit assigned_to link)
 - [x] Team Management module (add/edit/deactivate/delete, department-based lead assignment)
-- [ ] Lead Integrations module (Meta, Google Ads, website/generic webhook, logs, retry)
+- [ ] Lead Integrations: correct Meta raw-byte signatures and WordPress API-key verification; sanitize retries and verify webhook logs
 - [ ] Settings page with general profile settings and integrated lead-provider configuration and logs
