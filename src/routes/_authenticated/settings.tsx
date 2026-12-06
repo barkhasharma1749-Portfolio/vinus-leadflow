@@ -233,7 +233,7 @@ function MetaSetup({ i, data, url, refresh }: { i: Integ; data: Data; url: strin
 }
 
 function Instructions({ i, url }: { i: Integ; url: string }) {
-  const sample = JSON.stringify({ name: "Rahul Verma", phone: "9876543210", email: "rahul@example.com", city: "Gurugram", project: "Vinus Greens", budget: "1.2 Cr", campaign: "Diwali Offer", external_id: "form-123" }, null, 2);
+  const sample = JSON.stringify({ name: "<customer name>", phone: "<customer phone>", external_id: "<unique form submission id>" }, null, 2);
   const steps: Record<string, React.ReactNode> = {
     meta: <ol className="list-decimal space-y-1 pl-4">
       <li>At developers.facebook.com create a Business app, add <b>Facebook Login</b> and <b>Webhooks</b>.</li>
@@ -249,8 +249,9 @@ function Instructions({ i, url }: { i: Integ; url: string }) {
       <li>Click <b>Send test data</b>. The card turns Connected when the test reaches the CRM.</li>
     </ol>,
     website: <div className="space-y-1">
-      <p>POST JSON or form data to the Webhook URL with header <code>x-api-key: YOUR_KEY</code> (or add <code>?key=YOUR_KEY</code>). WordPress: use Contact Form 7 / WPForms webhook add-on. Required: name and phone.</p>
-      <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">{sample}</pre>
+      <p>Send a POST to the Webhook URL with the current CRM key in the <code>x-api-key</code> header (no Bearer prefix and no key in the URL). WordPress: configure the webhook add-on to send this exact header. Required JSON fields are name and phone.</p>
+      <pre className="overflow-x-auto rounded bg-muted p-2 text-xs">{`POST ${url}\nx-api-key: <CURRENT_CRM_KEY>\nContent-Type: application/json\n\n${sample}`}</pre>
+      <p className="text-muted-foreground">Replace the placeholders with real form values; a valid request creates a lead. If the key was rotated, copy the new key from this card into WordPress.</p>
     </div>,
     automation: <div className="space-y-1">
       <p>Zapier (Webhooks by Zapier → POST), Make (HTTP → Make a request) or n8n (HTTP Request): method POST, URL above, header <code>x-api-key</code>, body JSON. Map their field names using the field mapping box, e.g. <code>{'{"name":"contact.full_name","phone":"contact.mobile"}'}</code> (dot paths supported).</p>

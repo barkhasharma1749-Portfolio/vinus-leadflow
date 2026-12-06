@@ -1,6 +1,7 @@
 // Server-only lead ingestion shared by all integration webhooks.
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
+import { constantTimeEqual } from "@/lib/integrations/webhook-security";
 
 export type Integration = Database["public"]["Tables"]["lead_integrations"]["Row"];
 type Source = Database["public"]["Enums"]["lead_source"];
@@ -26,16 +27,7 @@ export async function loadSecrets(id: string) {
 }
 
 export function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return r === 0;
-}
-
-export async function hmacSha256Hex(secret: string, body: string): Promise<string> {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body));
-  return [...new Uint8Array(sig)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return constantTimeEqual(a, b);
 }
 
 export async function readLimitedBody(request: Request, maxBytes = 1_048_576): Promise<Uint8Array> {
@@ -75,6 +67,75 @@ function parseBudget(v: unknown): number | null {
 
 export async function logEvent(row: Database["public"]["Tables"]["integration_events"]["Insert"]) {
   await supabaseAdmin.from("integration_events").insert(row);
+}
+
+const RETRY_FIELD_LIMITS = {
+  name: 120,
+  phone: 80,
+  email: 320,
+  city: 120,
+  project: 160,
+  configuration: 120,
+  source: 40,
+  campaign: 200,
+  external_id: 200,
+  submitted_at: 80,
+} as const;
+
+function safeRetryText(value: unknown, limit: number): string | null {
+  return typeof value === "string" ? value.slice(0, limit) : null;
+}
+
+export function createMetaRetryPayload(value: unknown): Json | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const leadgenId = safeRetryText(row["leadgen_id"], 200);
+  if (!leadgenId) return null;
+  return {
+    type: "meta_lead_v1",
+    leadgen_id: leadgenId,
+    page_id: safeRetryText(row["page_id"], 200),
+    form_id: safeRetryText(row["form_id"], 200),
+  };
+}
+
+function createNormalizedRetryPayload(lead: NormalizedLead): Json {
+  const normalized: Record<string, string | number | null> = {};
+  for (const [field, limit] of Object.entries(RETRY_FIELD_LIMITS)) {
+    normalized[field] = safeRetryText(lead[field as keyof typeof RETRY_FIELD_LIMITS], limit);
+  }
+  normalized["budget"] = typeof lead.budget === "number" && Number.isFinite(lead.budget)
+    ? lead.budget
+    : safeRetryText(lead.budget, 80);
+  return { type: "normalized_lead_v1", lead: normalized };
+}
+
+export function parseNormalizedRetryPayload(value: unknown): NormalizedLead | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const payload = value as Record<string, unknown>;
+  const row = payload["lead"];
+  if (payload["type"] !== "normalized_lead_v1" || !row || typeof row !== "object" || Array.isArray(row)) return null;
+  const stored = row as Record<string, unknown>;
+  const lead: NormalizedLead = {};
+  for (const [field, limit] of Object.entries(RETRY_FIELD_LIMITS)) {
+    const storedValue = stored[field];
+    if (storedValue !== null && (typeof storedValue !== "string" || storedValue.length > limit)) return null;
+    lead[field as keyof typeof RETRY_FIELD_LIMITS] = storedValue as string | null;
+  }
+  const budget = stored["budget"];
+  if (budget !== null && !(typeof budget === "string" && budget.length <= 80) && !(typeof budget === "number" && Number.isFinite(budget))) return null;
+  lead.budget = budget as string | number | null;
+  return lead;
+}
+
+export function parseMetaRetryPayload(value: unknown): { leadgenId: string; pageId: string | null } | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const row = value as Record<string, unknown>;
+  const leadgenId = row["leadgen_id"];
+  const pageId = row["page_id"];
+  if (row["type"] !== "meta_lead_v1" || typeof leadgenId !== "string" || !leadgenId || leadgenId.length > 200) return null;
+  if (pageId !== null && pageId !== undefined && (typeof pageId !== "string" || pageId.length > 200)) return null;
+  return { leadgenId, pageId: typeof pageId === "string" ? pageId : null };
 }
 
 export async function markError(integration: Integration, error: string) {
@@ -147,7 +208,8 @@ export async function ingestLead(integration: Integration, lead: NormalizedLead)
 export async function processAndLog(integration: Integration, lead: NormalizedLead, retryPayload: unknown) {
   const r = await ingestLead(integration, lead);
   await logEvent({ integration_id: integration.id, provider: integration.provider, external_id: r.externalId, status: r.status,
-    error: r.error ?? null, lead_id: r.leadId ?? null, payload: r.status === "failed" ? (retryPayload as never) : null });
+    error: r.error ?? null, lead_id: r.leadId ?? null,
+    payload: r.status === "failed" ? (integration.provider === "meta" ? createMetaRetryPayload(retryPayload) : createNormalizedRetryPayload(lead)) : null });
   if (r.status === "failed") await markError(integration, r.error ?? "Failed");
   if (r.status === "success" || r.status === "duplicate") {
     await supabaseAdmin.from("lead_integrations").update({ status: "connected", last_success_at: new Date().toISOString(), last_error: null, last_error_at: null }).eq("id", integration.id);
@@ -200,7 +262,7 @@ export async function fetchMetaLead(leadgenId: string, pageToken: string): Promi
   const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(leadgenId)}?fields=field_data,created_time,ad_id,ad_name,form_id,campaign_id,campaign_name,platform&access_token=${encodeURIComponent(pageToken)}`;
   const res = await fetch(url);
   const body = (await res.json()) as Record<string, unknown>;
-  if (!res.ok) throw new Error(`Meta API ${res.status}: ${(body["error"] as { message?: string })?.message ?? "request failed"}`);
+  if (!res.ok) throw new Error(`Meta lead lookup failed (${res.status}).`);
   const fd = (body["field_data"] as { name: string; values: string[] }[]) ?? [];
   const get = (...n: string[]) => fd.find((f) => n.includes(f.name.toLowerCase()))?.values?.[0] ?? null;
   return {

@@ -20,7 +20,8 @@ export async function hmacSha256Hex(secret: string, rawBody: Uint8Array): Promis
     false,
     ["sign"],
   );
-  const bytes = rawBody.buffer.slice(rawBody.byteOffset, rawBody.byteOffset + rawBody.byteLength);
+  const bytes = new ArrayBuffer(rawBody.byteLength);
+  new Uint8Array(bytes).set(rawBody);
   const signature = await crypto.subtle.sign("HMAC", key, bytes);
   return [...new Uint8Array(signature)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }

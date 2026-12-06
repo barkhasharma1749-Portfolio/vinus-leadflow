@@ -117,7 +117,7 @@ export const saveIntegrationConfig = createServerFn({ method: "POST" })
     if (project && !/^[0-9a-f]{8}-[0-9a-f-]{27}$/.test(project)) throw new Error("Choose a valid project.");
     const { data: updated, error } = await db.from("lead_integrations").update({
       name, source: source as Integration["source"], default_owner_id: owner, project_id: project,
-      field_mapping: mapping as Json,
+      field_mapping: mapping as NonNullable<Json>,
       enabled: value["enabled"] === undefined ? integration.enabled : value["enabled"] === true,
       updated_at: new Date().toISOString(),
     }).eq("id", id).select("id").maybeSingle();
@@ -163,7 +163,7 @@ export const saveMetaCredentials = createServerFn({ method: "POST" })
     for (const secret of [appSecret, userToken]) if (secret && (secret.length > 5000 || /\s/.test(secret))) throw new Error("Invalid Meta credential format.");
     const db = await adminDb();
     if (appId) {
-      const { error } = await db.from("lead_integrations").update({ meta_app_id: appId, meta_api_tested_at: null, meta_webhook_verified_at: null, status: "awaiting_configuration" }).eq("id", id);
+    const { error } = await db.from("lead_integrations").update({ meta_app_id: appId, meta_api_tested_at: null, meta_webhook_verified_at: null, status: "awaiting_configuration" }).eq("id", id);
       if (error) throw new Error("Unable to save Meta app settings.");
     }
     if (appSecret || userToken) {
@@ -193,7 +193,7 @@ export const loadMetaPages = createServerFn({ method: "POST" })
     const pages = (result["data"] ?? []).map((page) => ({ id: page.id, name: page.name,
       forms: (page.leadgen_forms?.data ?? []).filter((form) => !form.status || form.status === "ACTIVE").map(({ id: formId, name: formName }) => ({ id: formId, name: formName })),
     }));
-    const { error } = await db.from("lead_integrations").update({ meta_pages: pages as unknown as Json }).eq("id", id);
+    const { error } = await db.from("lead_integrations").update({ meta_pages: pages as unknown as NonNullable<Json> }).eq("id", id);
     if (error) throw new Error("Pages loaded, but could not be saved. Please try again.");
     for (const page of result.data ?? []) {
       const { error: pageError } = await db.from("meta_page_credentials").upsert({ integration_id: id, page_id: page.id, page_access_token: page.access_token, updated_at: new Date().toISOString() });
@@ -237,6 +237,7 @@ export const testIntegration = createServerFn({ method: "POST" })
     const db = await adminDb();
     const { data: integration } = await db.from("lead_integrations").select("*").eq("id", id).single();
     if (!integration) throw new Error("Integration not found.");
+    if (!integration.enabled) return { ok: false, message: "Enable this integration before testing it." };
     if (integration.provider !== "meta") {
       const { data: sec } = await db.from("integration_secrets").select("webhook_secret").eq("integration_id", id).single();
       if (!sec?.webhook_secret) return { ok: false, message: "No key configured. Rotate the key first." };
@@ -280,14 +281,20 @@ export const retryEvent = createServerFn({ method: "POST" })
     const { data: integration } = await db.from("lead_integrations").select("*").eq("id", event.integration_id).single();
     if (!integration) throw new Error("Integration not found.");
     const m = await import("@/lib/integrations/ingest.server");
-    const payload = event.payload as Record<string, unknown>;
+    const payload = event.payload;
     let lead: import("@/lib/integrations/ingest.server").NormalizedLead;
-    if (integration.provider === "google_ads") lead = m.parseGoogle(payload);
-    else if (integration.provider === "meta") {
-      const { data: pageSecret } = await db.from("meta_page_credentials").select("page_access_token").eq("integration_id", integration.id).eq("page_id", integration.meta_page_id ?? "").maybeSingle();
+    if (integration.provider === "meta") {
+      const metaPayload = m.parseMetaRetryPayload(payload);
+      if (!metaPayload) throw new Error("This failed request does not contain a safe Meta retry payload.");
+      const pageId = metaPayload.pageId ?? integration.meta_page_id ?? "";
+      const { data: pageSecret } = await db.from("meta_page_credentials").select("page_access_token").eq("integration_id", integration.id).eq("page_id", pageId).maybeSingle();
       if (!pageSecret?.page_access_token) throw new Error("Reconnect the Meta Page before retrying this event.");
-      lead = await m.fetchMetaLead(String(payload["leadgen_id"] ?? payload["external_id"] ?? ""), pageSecret.page_access_token);
-    } else lead = m.parseGeneric(payload, integration.field_mapping as Record<string, string>);
+      lead = await m.fetchMetaLead(metaPayload.leadgenId, pageSecret.page_access_token);
+    } else {
+      const normalized = m.parseNormalizedRetryPayload(payload);
+      if (!normalized) throw new Error("This failed request does not contain a safe retry payload.");
+      lead = normalized;
+    }
     const result = await m.ingestLead(integration as Integration, lead);
     const { error } = await db.from("integration_events").update({ status: result.status, error: result.error ?? null, lead_id: result.leadId ?? null, retry_count: event.retry_count + 1, payload: result.status === "failed" ? event.payload : null }).eq("id", id);
     if (error) throw new Error("Request retried, but its log could not be updated.");
@@ -354,7 +361,7 @@ export const disconnectIntegration = createServerFn({ method: "POST" })
     if (integration.provider === "meta") await db.from("meta_page_credentials").delete().eq("integration_id", id);
     const { error } = await db.from("lead_integrations").update({
       status: "not_connected", last_error: null, last_error_at: null,
-      ...(integration.provider === "meta" ? { meta_page_id: null, meta_form_id: null, meta_form_name: null, meta_pages: [] as unknown as Json, meta_api_tested_at: null, meta_webhook_verified_at: null } : {}),
+      ...(integration.provider === "meta" ? { meta_page_id: null, meta_form_id: null, meta_form_name: null, meta_pages: [] as unknown as NonNullable<Json>, meta_api_tested_at: null, meta_webhook_verified_at: null } : {}),
     }).eq("id", id);
     if (error) throw new Error("Unable to disconnect this integration.");
     return { ok: true };

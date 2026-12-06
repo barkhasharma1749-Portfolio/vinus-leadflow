@@ -7,11 +7,16 @@ export const Route = createFileRoute("/api/public/integrations/webhook/$token")(
         const { loadIntegration, loadSecrets, parseGeneric, processAndLog, logEvent, safeEqual, readLimitedBody } = await import("@/lib/integrations/ingest.server");
         const integration = await loadIntegration(params.token);
         if (!integration || ["meta", "google_ads"].includes(integration.provider)) return Response.json({ error: "Unknown endpoint" }, { status: 404 });
+        if (!integration.enabled) {
+          await logEvent({ integration_id: integration.id, provider: integration.provider, status: "failed", error: "Integration is disabled", external_id: null });
+          return Response.json({ error: "Integration is disabled" }, { status: 410 });
+        }
         const secrets = await loadSecrets(integration.id);
-        const key = request.headers.get("x-api-key") ?? new URL(request.url).searchParams.get("key") ?? "";
-        if (!secrets || !safeEqual(key, secrets.webhook_secret)) {
-          await logEvent({ integration_id: integration.id, provider: integration.provider, status: "failed", error: "Invalid API key", external_id: null });
-          return Response.json({ error: "Invalid API key" }, { status: 401 });
+        const key = (request.headers.get("x-api-key") ?? "").trim();
+        if (!secrets?.webhook_secret || !key || !safeEqual(key, secrets.webhook_secret)) {
+          const reason = !key ? "Missing x-api-key header" : "Invalid x-api-key header";
+          await logEvent({ integration_id: integration.id, provider: integration.provider, status: "failed", error: reason, external_id: null });
+          return Response.json({ error: "Authentication failed. Provide the current key in the x-api-key header." }, { status: 401 });
         }
         let payload: unknown;
         const ct = request.headers.get("content-type") ?? "";
