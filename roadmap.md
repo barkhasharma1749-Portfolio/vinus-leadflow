@@ -13,5 +13,6 @@
 - [ ] Dashboard unchanged, live data refresh
 - [x] Fix Follow-ups "more than one relationship" error (explicit assigned_to link)
 - [x] Team Management module (add/edit/deactivate/delete, department-based lead assignment)
-- [ ] Lead Integrations: correct Meta raw-byte signatures and WordPress API-key verification; sanitize retries and verify webhook logs
+- [x] Lead Integrations webhook security: exact-byte Meta HMAC, canonical WordPress key header, safe retries and fixed-vector tests
+- [ ] Verify real Meta and WordPress submissions with owner-configured credentials (blocked: external provider settings and live submissions are unavailable here)
 - [ ] Settings page with general profile settings and integrated lead-provider configuration and logs
