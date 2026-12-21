@@ -1,5 +1,7 @@
 # Vinus CRM roadmap
 
+- [ ] VINUS AI AGENT: single local-browser conversation, secure n8n/OpenAI connection, CRM insights and permission-aware actions (awaiting chat-history choice; n8n connection not linked)
+
 - [ ] Follow-ups page (tabs, add/edit/complete/reschedule/cancel/delete, timeline)
 - [ ] Site Visits page (schedule/edit/reschedule/cancel/complete/no-show/delete, timeline)
 - [ ] Projects page (add/edit/view/deactivate/delete)
